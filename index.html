@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1433">
+<meta name="description" content="Levegő-tábla: környezeti adatok és tanácsok bármely helyre">
+<title>Levegő-tábla</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <button id="placeBtn" class="place" aria-haspopup="dialog" aria-label="Hely kiválasztása">
+    <span class="pin" aria-hidden="true">◉</span><span id="placeName">Hely választása</span><span aria-hidden="true">▾</span>
+  </button>
+  <div id="favs" class="favs" role="list" aria-label="Kedvenc helyek"></div>
+</header>
+
+<main id="view">
+  <section id="tab-now" class="tab" aria-label="Most">
+    <div id="nowBody"></div>
+  </section>
+  <section id="tab-compare" class="tab" hidden aria-label="Összehasonlítás">
+    <div id="compareBody"></div>
+  </section>
+  <section id="tab-settings" class="tab" hidden aria-label="Beállítások">
+    <div id="settingsBody"></div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Nézetek">
+  <button data-tab="now" aria-current="page">Most</button>
+  <button data-tab="compare">Összehasonlítás</button>
+  <button data-tab="settings">Beállítások</button>
+</nav>
+
+<dialog id="searchDlg" aria-label="Hely keresése">
+  <form id="searchForm" method="dialog" class="searchbar">
+    <input id="q" type="search" autocomplete="off" placeholder="Cím vagy település (pl. Putnok, Via Roma Bolzano)" aria-label="Keresés">
+    <button type="submit" class="pri">Keres</button>
+  </form>
+  <div class="row gap">
+    <button id="gpsBtn" type="button">📍 Saját helyem</button>
+    <button id="closeDlg" type="button" class="ghost">Bezár</button>
+  </div>
+  <p id="searchMsg" class="mute" role="status"></p>
+  <ul id="results" class="results"></ul>
+  <div id="map" class="map" hidden></div>
+  <div id="pickRow" class="row gap">
+    <button id="pickBtn" type="button" class="pri" hidden>Ezt választom</button>
+    <label class="row gap"><input id="pickFav" type="checkbox" checked> kiválasztáskor kedvencekhez adom</label>
+  </div>
+  <p class="mute small">Keresés: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo Geocoding</a> (GeoNames, CC BY 4.0) · <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon (komoot)</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-közreműködők (ODbL)</p>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

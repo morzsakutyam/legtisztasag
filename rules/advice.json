@@ -1,0 +1,125 @@
+{
+  "version": "2026.12",
+  "verified": "2026-12-07",
+  "nextReview": "2027-03-07",
+  "grades": {
+    "A": "hivatalos szabály vagy irányelv",
+    "B": "vizsgálatok támasztják alá",
+    "C": "elővigyázatosság (olcsó, valószínűleg hasznos, gyenge vagy nincs közvetlen bizonyíték)"
+  },
+  "levels": {
+    "ovatos": "Óvatos: hivatalos + vizsgálati + elővigyázatossági tanácsok, fokozattal jelölve",
+    "hivatalos": "Csak hivatalos: kizárólag hatósági/WHO/EEA szövegek és küszöbök"
+  },
+  "notes": "Every number an advice rule uses lives here. Texts use {placeholders}. 'level' says which advice level shows the rule: both | ovatos | hivatalos.",
+  "rules": {
+    "airing": {
+      "level": "both", "grade": "B",
+      "source": "UBA (DE) Lüften-útmutató; WHO Európa beltéri levegő; Build plan 10.2",
+      "purgeMinutes": [[-99, 0, "3–5"], [0, 10, "5–10"], [10, 20, "10–15"], [20, 99, "15–25"]],
+      "dailyTarget": { "0": null, "1": "2–3", "2": "4–5" },
+      "waitIfBetterBy": 0.3,
+      "minGain": 8,
+      "textNow": "Szellőztess most {min} percig (kereszthuzat)",
+      "textLater": "Szellőztetés: a legtisztább idő {win} h (most rosszabb); addig csak rövid, {min} perces lökés",
+      "rhythm": "Ritmus ma: {n} rövid szellőztetés · legjobb: {win} h"
+    },
+    "ffp2": {
+      "ovatos": { "grade": "C", "pm25": 50, "outdoorMinutes": 30,
+        "text": "Kint {mins} percnél tovább: FFP2 maszk (jól illeszkedjen; az NO₂ és ózon ellen nem véd)" },
+      "hivatalos": { "grade": "A", "minBand": 4,
+        "text": "Kivételes füst- vagy porhelyzetben FFP2 maszk megfontolható (WHO Európa)" },
+      "source": "WHO Europe 2023 personal interventions; illeszkedés: 3–68% beszivárgás (audit A)"
+    },
+    "indoors": {
+      "level": "ovatos", "grade": "B", "minBand": 4, "minBandSensitive": 3,
+      "text": "Ablak zárva, légtisztító (HEPA) bent; a kinti tartózkodást rövidítsd",
+      "source": "HEPA átlag −49% (6–83%) bent; zárt ablak I/O ≈ 0,38 (audit A)"
+    },
+    "exercise": {
+      "level": "ovatos", "grade": "B", "minBand": 3, "minBandSensitive": 2,
+      "text": "Megerőltető edzés a legtisztább ablakban ({win} h), zöld, forgalomtól távoli útvonalon",
+      "source": "EEA egészségügyi üzenetek; Tainio 2016 (fordulópont ~95 µg/m³ kerékpárnál)"
+    },
+    "roads": {
+      "level": "ovatos", "grade": "C", "no2": 25,
+      "text": "Gyalog, biciklivel mellékutcán menj: a főút mentén jóval több az NO₂ és a korom",
+      "source": "WHO 2021 NO₂ 24 ó irányérték; útmenti gradiens-vizsgálatok"
+    },
+    "ozone": {
+      "level": "both", "grade": "B", "o3": 100,
+      "text": "Ózon délután ({max} µg/m³): sportolj reggel, szellőztess este–éjjel",
+      "source": "WHO 2021 O₃ 8 ó irányérték 100 µg/m³"
+    },
+    "pollen": {
+      "minClassIndex": 2,
+      "ovatos": { "grade": "C", "text": "{names}: {cls} — csúcsidőben (dél–délután) ablak zárva, eső után szellőztess, hazaérve ruhacsere" },
+      "hivatalos": { "grade": "A", "text": "Pollen: {names} — {cls} (MeteoSwiss-osztály)" },
+      "source": "MeteoSwiss pollenosztályok; egyéni érzékenység változó"
+    },
+    "heat": {
+      "level": "both", "grade": "A", "stage2": 25, "stage3": 27, "days": 3,
+      "flag": "Hőség (becslés): napi középhőmérséklet ≥ {t} °C {d} napig — NNGYK {stage}. fokozat feltételei",
+      "text": "Hőségben: hajnalban–éjjel szellőztess, nappal árnyékolj, igyál rendszeresen",
+      "source": "NNGYK hőségriasztás (3 fokozat)"
+    },
+    "cold": {
+      "level": "both", "grade": "B", "apparent": -13,
+      "flag": "Erős hideg-terhelés: hőérzet {t} °C (UTCI-sáv szerint)",
+      "source": "UTCI skála"
+    },
+    "uv": {
+      "level": "both", "grade": "A", "min": 3, "high": 6,
+      "text": "UV {uv} ({cls}): 11–15 h között árnyék, kalap, naptej",
+      "source": "WHO UV-index"
+    },
+    "smog": {
+      "level": "both", "grade": "A", "pm10Info": 75, "pm10Alert": 100,
+      "flag": "Szmogriadó-feltételek közelében (becslés, magyar küszöb): PM10 mai teljes napi átlag {v} µg/m³ ({lvl})",
+      "lvlInfo": "a tájékoztatási fokozat feltételei teljesülnek", "lvlAlert": "a riasztási fokozat feltételei teljesülnek", "lvlToday": "ma a tájékoztatási küszöb felett",
+      "gas": { "nitrogen_dioxide": [350, 400], "sulphur_dioxide": [400, 500], "ozone": [180, 240], "carbon_monoxide": [20000, 30000] },
+      "names": { "nitrogen_dioxide": "NO₂", "sulphur_dioxide": "SO₂", "ozone": "O₃", "carbon_monoxide": "CO" },
+      "gasFlag": "Szmogriadó-feltételek (becslés, modell): {name} 3 egymást követő órában legalább {v} µg/m³ ({lvl})",
+      "noForecast": " — holnapi előrejelzés nélkül fokozat nem becsülhető",
+      "long72": " — több mint 72 órája / órán át a tájékoztatási küszöb felett, ez a riasztási fokozat másik feltétele",
+      "note": "PM10: whole-day means for yesterday and today ≥ level, and tomorrow's forecast mean not below it (no improvement expected); without a usable tomorrow forecast no stage is estimated. Gases (4/2011 VM Annex 3): the alert level held for 3 consecutive hours (from 2 h ago to 24 h ahead), or the information level exceeded for more than 72 hours in a row (past model hours + forecast). Ordered alerts are announced by the mayor; the app never says 'elrendelt'.",
+      "source": "4/2011. (I. 14.) VM rendelet 3. melléklet"
+    },
+    "euInfo": {
+      "level": "both", "grade": "A",
+      "flag": "EU tájékoztatási küszöb felett (becslés): {what}",
+      "source": "EU 2024/2881"
+    },
+    "smoke": { "level": "both", "grade": "B", "pm10Wildfire": 10,
+      "flag": "Erdőtűzfüst a levegőben (modell): {v} µg/m³ PM10" },
+    "dust": { "level": "both", "grade": "B", "dust": 20, "share": 0.3,
+      "flag": "Szaharai por (modell): {v} µg/m³" },
+    "inversion": { "level": "both", "grade": "B", "blh": 200, "inv": -3,
+      "flag": "Gyenge keveredés / inverzió: a szennyezés megreked a talaj közelében" },
+    "humidSensors": { "level": "both", "grade": "B",
+      "flag": "Párás, ködös idő: a közösségi szenzorok most túlbecsülnek" },
+    "stormAsthma": { "level": "ovatos", "grade": "C", "cape": 1000, "grass": 20,
+      "flag": "Zivatar + fűpollen: zivatarasztma-kockázat — a vihar alatt és után maradj bent, ablak zárva" },
+    "disagree": { "level": "ovatos", "grade": "C",
+      "note": "When model and nearby sensors disagree (and it is not humid), Óvatos uses the worse PM2.5 for actions." },
+    "official": { "level": "both", "grade": "A", "closeKm": 10, "freshMinutes": 180,
+      "note": "A reference station within closeKm with hourly values from the last freshMinutes stands in for 'here': Hivatalos uses it instead of the model, Óvatos uses the worse of station, model and usable sensors. Daily means (ARPA PM) are shown but never used as 'now'." },
+    "warnings": { "level": "both", "grade": "A",
+      "colors": { "yellow": "sárga", "orange": "narancssárga", "red": "piros" },
+      "types": { "wind": "szél", "snow-ice": "hó, jég", "thunderstorm": "zivatar", "fog": "köd", "high-temperature": "hőség",
+        "low-temperature": "hideg", "coastalevent": "part menti esemény", "forest-fire": "erdőtűzveszély", "avalanches": "lavina",
+        "rain": "eső", "flooding": "árvíz", "rain-flood": "eső, árvíz" },
+      "flag": "Meteoalarm {color} figyelmeztetés: {type} — {area}, {when}",
+      "source": "Meteoalarm (EUMETNET), the national weather services' official warnings" },
+    "fire": { "level": "both", "grade": "B", "km": 50,
+      "flag": "Leégett terület az elmúlt 7 napban {km} km-re ({n} pont, EFFIS műholdas térkép) — füst és helyi korlátozás lehet; nézd a helyi hatóságot",
+      "source": "EFFIS burnt-area points (MODIS/VIIRS, Copernicus), weekly" },
+    "flood": { "level": "both", "grade": "C", "minMedian": 5,
+      "flag1": "A folyó modellezett vízhozama a következő 7 napban magas (az elmúlt 10 év napi értékeinek 95. percentilise felett; ez nem hivatalos árvízi küszöb) — nézd a hivatalos árvízi előrejelzést",
+      "flag2": "A folyó modellezett vízhozama a következő 7 napban nagyon magas (az elmúlt 10 év napi értékeinek 99. percentilise felett; ez nem hivatalos árvízi küszöb) — nézd a hivatalos árvízi előrejelzést",
+      "source": "GloFAS river discharge (Copernicus, ~5 km cells); model, not a gauge" },
+    "quake": { "level": "both", "grade": "A",
+      "flag": "Földrengés {when}: M{mag}, {km} km-re ({place})",
+      "source": "USGS earthquake feed, M2.5+ last 24 h; shown for M4.5+ within 300 km or M3+ within 100 km" }
+  }
+}

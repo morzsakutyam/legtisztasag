@@ -1,0 +1,148 @@
+{
+  "version": "2026.12",
+  "verified": "2026-12-07",
+  "nextReview": "2027-03-07",
+  "units": "µg/m³ unless noted",
+  "families": {
+    "eaqi": {
+      "label": "Európai légminőségi index (EEA, 2025-ös sávok)",
+      "status": "official-index",
+      "averaging": "1h (PM is hourly too); overall = worst sub-index",
+      "source": "https://www.eionet.europa.eu/etcs/etc-he/products/etc-he-reports/etc-he-report-2024-17",
+      "categories": ["jó", "elfogadható", "közepes", "rossz", "nagyon rossz", "rendkívül rossz"],
+      "lowerBounds": {
+        "pm2_5": [0, 5, 15, 50, 90, 140],
+        "pm10": [0, 15, 45, 120, 195, 270],
+        "nitrogen_dioxide": [0, 10, 25, 60, 100, 150],
+        "ozone": [0, 60, 100, 120, 160, 180],
+        "sulphur_dioxide": [0, 20, 40, 125, 190, 275]
+      },
+      "colors": ["#50f0e6", "#50ccaa", "#f0e641", "#ff5050", "#960032", "#7d2181"],
+      "messages": {
+        "general": [
+          "A szokásos szabadtéri tevékenységek nyugodtan végezhetők.",
+          "A szokásos szabadtéri tevékenységek nyugodtan végezhetők.",
+          "A szokásos szabadtéri tevékenységek végezhetők.",
+          "Mérlegelje a megerőltető szabadtéri tevékenység csökkentését, különösen ha tünetei vannak.",
+          "Csökkentse a megerőltető tevékenységet, különösen a szabadban, főleg ha tünetei vannak.",
+          "Csökkentse a szabadtéri fizikai aktivitást."
+        ],
+        "sensitive": [
+          "A szokásos szabadtéri tevékenységek nyugodtan végezhetők.",
+          "A szokásos szabadtéri tevékenységek nyugodtan végezhetők.",
+          "Mérlegelje a megerőltető szabadtéri tevékenység csökkentését, ha tünetei vannak.",
+          "Mérlegelje a szabadtéri fizikai aktivitás csökkentését, különösen ha tünetei vannak.",
+          "Csökkentse a szabadtéri fizikai aktivitást.",
+          "Kerülje a szabadtéri fizikai aktivitást."
+        ],
+        "note": "Hungarian rendering of the EEA message matrix (audit A1.4); replace with the official Hungarian EEA wording when found."
+      }
+    },
+    "who2021": {
+      "label": "WHO 2021 levegőminőségi irányértékek",
+      "status": "health-guideline",
+      "source": "https://www.who.int/publications/i/item/9789240034228",
+      "values": [
+        {"pollutant": "pm2_5", "value": 15, "avg": "24h"}, {"pollutant": "pm2_5", "value": 5, "avg": "year"},
+        {"pollutant": "pm10", "value": 45, "avg": "24h"}, {"pollutant": "pm10", "value": 15, "avg": "year"},
+        {"pollutant": "nitrogen_dioxide", "value": 25, "avg": "24h"}, {"pollutant": "nitrogen_dioxide", "value": 10, "avg": "year"},
+        {"pollutant": "nitrogen_dioxide", "value": 200, "avg": "1h", "legacy": true},
+        {"pollutant": "sulphur_dioxide", "value": 40, "avg": "24h"}, {"pollutant": "sulphur_dioxide", "value": 500, "avg": "10min", "legacy": true},
+        {"pollutant": "ozone", "value": 100, "avg": "8h"}, {"pollutant": "ozone", "value": 60, "avg": "peak-season"},
+        {"pollutant": "carbon_monoxide", "value": 4000, "avg": "24h"}, {"pollutant": "carbon_monoxide", "value": 10000, "avg": "8h", "legacy": true},
+        {"pollutant": "carbon_monoxide", "value": 35000, "avg": "1h", "legacy": true}, {"pollutant": "carbon_monoxide", "value": 100000, "avg": "15min", "legacy": true},
+        {"pollutant": "formaldehyde", "value": 100, "avg": "30min", "note": "indoor guideline"}
+      ]
+    },
+    "eu2024": {
+      "label": "EU 2024/2881 irányelv",
+      "status": "law",
+      "effective": "2026-12-12 (2030 limits from 2030-01-01)",
+      "effectiveDate": "2026-12-12",
+      "source": "https://eur-lex.europa.eu/eli/dir/2024/2881/oj/eng",
+      "information": [
+        {"pollutant": "sulphur_dioxide", "value": 275, "avg": "1h"},
+        {"pollutant": "nitrogen_dioxide", "value": 150, "avg": "1h"},
+        {"pollutant": "pm2_5", "value": 50, "avg": "24h"}, {"pollutant": "pm10", "value": 90, "avg": "24h"},
+        {"pollutant": "ozone", "value": 180, "avg": "1h"}
+      ],
+      "alert": [
+        {"pollutant": "sulphur_dioxide", "value": 350, "avg": "1h", "rule": "3 consecutive hours"},
+        {"pollutant": "nitrogen_dioxide", "value": 200, "avg": "1h", "rule": "3 consecutive hours"},
+        {"pollutant": "pm2_5", "value": 50, "avg": "24h", "rule": "up to 3 consecutive days"},
+        {"pollutant": "pm10", "value": 90, "avg": "24h", "rule": "up to 3 consecutive days"},
+        {"pollutant": "ozone", "value": 240, "avg": "1h", "rule": "3 consecutive hours"}
+      ],
+      "limits2030": [
+        {"pollutant": "pm2_5", "value": 10, "avg": "year"}, {"pollutant": "pm2_5", "value": 25, "avg": "24h", "allowed": "18 days/year"},
+        {"pollutant": "pm10", "value": 20, "avg": "year"}, {"pollutant": "pm10", "value": 45, "avg": "24h", "allowed": "18 days/year"},
+        {"pollutant": "nitrogen_dioxide", "value": 20, "avg": "year"}, {"pollutant": "nitrogen_dioxide", "value": 50, "avg": "24h", "allowed": "18 days/year"},
+        {"pollutant": "nitrogen_dioxide", "value": 200, "avg": "1h", "allowed": "3 days/year"},
+        {"pollutant": "sulphur_dioxide", "value": 20, "avg": "year"}, {"pollutant": "sulphur_dioxide", "value": 50, "avg": "24h", "allowed": "18 days/year"},
+        {"pollutant": "sulphur_dioxide", "value": 350, "avg": "1h", "allowed": "3 days/year"},
+        {"pollutant": "carbon_monoxide", "value": 4000, "avg": "24h", "allowed": "18 days/year"}, {"pollutant": "carbon_monoxide", "value": 10000, "avg": "max daily 8h"},
+        {"pollutant": "ozone", "value": 120, "avg": "max daily 8h", "allowed": "18 days/year, 3-year average", "type": "target"}
+      ]
+    },
+    "hu_smog": {
+      "label": "Magyar füstköd-riadó küszöbök (4/2011. (I. 14.) VM rendelet, 3. melléklet)",
+      "status": "law",
+      "source": "https://njt.hu/jogszabaly/2011-4-20-2Z",
+      "recheck": "Transposition of EU 2024/2881 (deadline 2026-12-11)",
+      "levels": [
+        {"pollutant": "pm10", "information": 75, "alert": 100, "avg": "24h", "rule": "2 consecutive days and no improvement expected next day"},
+        {"pollutant": "nitrogen_dioxide", "information": 350, "alert": 400, "avg": "1h", "rule": "3 consecutive hours"},
+        {"pollutant": "sulphur_dioxide", "information": 400, "alert": 500, "avg": "1h", "rule": "3 consecutive hours"},
+        {"pollutant": "ozone", "information": 180, "alert": 240, "avg": "1h", "rule": "3 consecutive hours"},
+        {"pollutant": "carbon_monoxide", "information": 20000, "alert": 30000, "avg": "1h", "rule": "3 consecutive hours"}
+      ],
+      "wording": "The app may only say 'a riasztási feltételek teljesülnek (becslés)'; an ordered alert is announced by the mayor."
+    },
+    "hu_heat": {
+      "label": "NNGYK hőségriasztás",
+      "status": "official-warning",
+      "source": "https://nngyk.gov.hu/hu/hoseg/hosegriasztasi-rendszerunk-jellemzoi.html",
+      "stages": [
+        {"stage": 1, "rule": "daily mean ≈ 25 °C (internal warning)"},
+        {"stage": 2, "rule": "daily mean ≥ 25 °C forecast for ≥ 3 days"},
+        {"stage": 3, "rule": "daily mean ≥ 27 °C forecast for ≥ 3 days"}
+      ],
+      "separate": "HungaroMet meteorological warnings use 25/27/29 °C daily mean levels: https://www.met.hu/idojaras/veszelyjelzes/hungaromet_veszelyjelzo_rendszere/"
+    },
+    "us_aqi": {
+      "label": "US AQI (EPA, 2024)",
+      "status": "official-index",
+      "source": "https://www.ecfr.gov/current/title-40/chapter-I/subchapter-C/part-58/appendix-Appendix%20G%20to%20Part%2058",
+      "pm2_5_24h": [[0, 9.0, 0, 50], [9.1, 35.4, 51, 100], [35.5, 55.4, 101, 150], [55.5, 125.4, 151, 200], [125.5, 225.4, 201, 300], [225.5, 500, 301, 500]],
+      "note": "Use Open-Meteo us_aqi for the other pollutants (each has its own averaging rules)."
+    },
+    "uv": {
+      "label": "WHO UV-index",
+      "status": "health-guideline",
+      "source": "https://www.who.int/news-room/questions-and-answers/item/radiation-the-ultraviolet-(uv)-index",
+      "lowerBounds": [0, 3, 6, 8, 11],
+      "categories": ["alacsony", "mérsékelt", "magas", "nagyon magas", "extrém"]
+    },
+    "pollen": {
+      "label": "Pollenosztályok (MeteoSwiss, napi átlag, szem/m³)",
+      "status": "operational-classes",
+      "source": "https://www.meteoswiss.admin.ch/weather/health/pollen/pollen.html",
+      "categories": ["alacsony", "közepes", "erős", "nagyon erős"],
+      "lowerBounds": {
+        "alder_pollen": [1, 11, 70, 250],
+        "birch_pollen": [1, 11, 70, 300],
+        "grass_pollen": [1, 20, 50, 150],
+        "mugwort_pollen": [1, 6, 15, 50],
+        "ragweed_pollen": [1, 6, 11, 40]
+      },
+      "noClasses": ["olive_pollen"]
+    },
+    "utci": {
+      "label": "UTCI hőterhelés",
+      "status": "scientific-scale",
+      "source": "https://www.utci.org/",
+      "lowerBounds": [-999, -40, -27, -13, 0, 9, 26, 32, 38, 46],
+      "categories": ["extrém hideg", "nagyon erős hideg", "erős hideg", "mérsékelt hideg", "enyhe hideg", "nincs terhelés", "mérsékelt hő", "erős hő", "nagyon erős hő", "extrém hő"]
+    }
+  }
+}

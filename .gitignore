@@ -1,0 +1,9 @@
+# local and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Cloudflare tooling, if ever used locally
+.wrangler/
+.dev.vars
+node_modules/
