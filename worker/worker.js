@@ -15,7 +15,7 @@
 //                    this proxy's address, so the public code never contains it.
 // Optional binding: a KV namespace bound as CACHE (shared cache across Cloudflare locations).
 
-const VERSION = '2026.12.7';
+const VERSION = '2026.12.9';
 const MAX_BYTES = 8 * 1024 * 1024;                       // largest upstream body accepted (feeds are ≤ 1 MB)
 const DEV_ORIGINS = ['http://localhost:8791', 'http://127.0.0.1:8791'];
 const RATE = { max: 120, windowMs: 10 * 60 * 1000 };   // per visitor IP, best effort
@@ -133,7 +133,8 @@ async function serveApp(url, base, env) {
   }
   if (!/^[A-Za-z0-9_.\/-]{0,200}$/.test(rest)) return new Response('not found', { status: 404, headers: extra });
   const src = String(env.APP_SOURCE).replace(/\/+$/, '') + '/' + (rest || 'index.html');
-  const up = await fetch(src, { cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(15000) });
+  // only good answers are kept at the edge; a 404 while GitHub Pages is still publishing must not stick
+  const up = await fetch(src, { cf: { cacheTtlByStatus: { '200-299': 300, '300-599': 0 }, cacheEverything: true }, signal: AbortSignal.timeout(15000) });
   const h = new Headers();
   for (const k of ['Content-Type', 'ETag', 'Last-Modified']) if (up.headers.get(k)) h.set(k, up.headers.get(k));
   for (const [k, v] of Object.entries(extra)) h.set(k, v);
@@ -189,7 +190,8 @@ export default {
       try { return await serveApp(url, base, env); }
       catch { return new Response('the app files could not be loaded, try again shortly', { status: 502 }); }
     }
-    const origin = request.headers.get('Origin');
+    // same-origin GETs (the family copy served above) carry no Origin header; browsers mark them instead
+    const origin = request.headers.get('Origin') || (request.headers.get('Sec-Fetch-Site') === 'same-origin' ? url.origin : null);
     const cors = corsHeaders(origin, env, url.origin);
     if (!cors.ok) return json({ error: 'origin not allowed' }, 403);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors.h, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } });

@@ -39,8 +39,8 @@ globalThis.fetch = async (url) => {
   return new Response('zipbytes', { headers: { 'Content-Type': 'application/zip' } });
 };
 // plain request object: browsers would drop a hand-set Origin header
-const req = (path, { origin = 'http://localhost:8791', ip = '1.1.1.1', method = 'GET' } = {}) => {
-  const h = { 'cf-connecting-ip': ip, ...(origin ? { origin } : {}) };
+const req = (path, { origin = 'http://localhost:8791', ip = '1.1.1.1', method = 'GET', site } = {}) => {
+  const h = { 'cf-connecting-ip': ip, ...(origin ? { origin } : {}), ...(site ? { 'sec-fetch-site': site } : {}) };
   return { url: 'https://proxy.example' + path, method, headers: { get: k => h[k.toLowerCase()] ?? null } };
 };
 const call = (path, opt, env = {}) => worker.fetch(req(path, opt), env);
@@ -127,6 +127,8 @@ test('családi példány: titkos útvonalon az app, config.js a proxy címével,
 test('családi példány: saját oldalról jöhet adatkérés; beállítás nélkül nincs app; rossz útvonal nem titok', async () => {
   const env = { APP_PATH: '/f-test1234', APP_SOURCE: 'https://me.github.io/levego-tabla' };
   eq((await call('/meteoalarm/hungary', { origin: 'https://proxy.example', ip: '7.7.7.7' }, env)).status, 200);
+  eq((await call('/meteoalarm/hungary', { origin: null, site: 'same-origin', ip: '7.7.7.7' }, env)).status, 200, 'same-origin GET without Origin');
+  eq((await call('/meteoalarm/hungary', { origin: null, site: 'cross-site', ip: '7.7.7.7' }, env)).status, 403, 'cross-site without Origin');
   eq((await call('/f-test1234/', { origin: null })).status, 403, 'no APP_* set: treated as a data route');
   eq((await call('/f-test1235/', { origin: null }, env)).status, 403, 'other path');
   eq((await call('/x/', { origin: null }, { APP_PATH: '/x', APP_SOURCE: 'https://me.github.io/levego-tabla' })).status, 403, 'too short to be secret');
