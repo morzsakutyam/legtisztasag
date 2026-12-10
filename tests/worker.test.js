@@ -26,8 +26,8 @@ globalThis.fetch = async (url) => {
   }
   if (String(url).includes('nominatim')) { nominatimUrls.push(String(url));
     return new Response(JSON.stringify({ address: { country_code: 'hu', 'ISO3166-2-lvl6': 'HU-BZ', town: 'Putnok', county: 'Borsod-Abaúj-Zemplén vármegye', road: 'x' } }), { headers: { 'Content-Type': 'application/json' } }); }
-  if (String(url).startsWith('https://me.github.io/levego-tabla/')) {
-    const f = String(url).slice('https://me.github.io/levego-tabla/'.length);
+  if (String(url).startsWith('https://me.github.io/legtisztasag/')) {
+    const f = String(url).slice('https://me.github.io/legtisztasag/'.length);
     if (f === 'index.html') return new Response('<!DOCTYPE html>app', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': 'x=1' } });
     if (f === 'js/app.js') return new Response('// app', { headers: { 'Content-Type': 'application/javascript' } });
     return new Response('404', { status: 404 });
@@ -117,7 +117,7 @@ test('csak GET; OPTIONS előkérés 204', async () => {
   eq((await call('/health', { method: 'OPTIONS' })).status, 204);
 });
 test('családi példány: titkos útvonalon az app, config.js a proxy címével, noindex', async () => {
-  const env = { APP_PATH: '/f-test1234', APP_SOURCE: 'https://me.github.io/levego-tabla' };
+  const env = { APP_PATH: '/f-test1234', APP_SOURCE: 'https://me.github.io/legtisztasag' };
   const r0 = await call('/f-test1234', { origin: null }, env);
   eq(r0.status, 301); eq(r0.headers.get('Location'), 'https://proxy.example/f-test1234/');
   const r1 = await call('/f-test1234/', { origin: null }, env);
@@ -129,13 +129,13 @@ test('családi példány: titkos útvonalon az app, config.js a proxy címével,
   eq((await call('/f-test1234/nincs.js', { origin: null }, env)).status, 404);
 });
 test('családi példány: saját oldalról jöhet adatkérés; beállítás nélkül nincs app; rossz útvonal nem titok', async () => {
-  const env = { APP_PATH: '/f-test1234', APP_SOURCE: 'https://me.github.io/levego-tabla' };
+  const env = { APP_PATH: '/f-test1234', APP_SOURCE: 'https://me.github.io/legtisztasag' };
   eq((await call('/meteoalarm/hungary', { origin: 'https://proxy.example', ip: '7.7.7.7' }, env)).status, 200);
   eq((await call('/meteoalarm/hungary', { origin: null, site: 'same-origin', ip: '7.7.7.7' }, env)).status, 200, 'same-origin GET without Origin');
   eq((await call('/meteoalarm/hungary', { origin: null, site: 'cross-site', ip: '7.7.7.7' }, env)).status, 403, 'cross-site without Origin');
   eq((await call('/f-test1234/', { origin: null })).status, 403, 'no APP_* set: treated as a data route');
   eq((await call('/f-test1235/', { origin: null }, env)).status, 403, 'other path');
-  eq((await call('/x/', { origin: null }, { APP_PATH: '/x', APP_SOURCE: 'https://me.github.io/levego-tabla' })).status, 403, 'too short to be secret');
+  eq((await call('/x/', { origin: null }, { APP_PATH: '/x', APP_SOURCE: 'https://me.github.io/legtisztasag' })).status, 403, 'too short to be secret');
   const h = JSON.stringify(await (await call('/health', { origin: null }, env)).json());
   eq(h.includes('f-test1234'), false, 'health never reveals the path');
 });

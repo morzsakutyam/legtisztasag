@@ -117,7 +117,7 @@ A szerző saját, családi példánya ezeket mind használja; a nyilvános kód 
 Nincs build lépés: sima ES-modulok.
 
 ```powershell
-cd levego-tabla
+cd legtisztasag
 py -m http.server 8791 --bind ::1
 ```
 

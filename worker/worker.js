@@ -1,4 +1,4 @@
-// Levegő-tábla proxy — a Cloudflare Worker (free plan).
+// Légtisztaság proxy — a Cloudflare Worker (free plan).
 // Fetches sources a web page cannot call directly (no CORS, zipped files), caches them,
 // and limits requests per visitor, so one shared family link stays within free limits.
 // No personal data is stored or logged. Paste this whole file into the Worker editor.
@@ -10,7 +10,7 @@
 //                    keep it off in a public deployment until HungaroMet agrees)
 //   APP_PATH         private address of the family copy of the app on this Worker, e.g. /f-k3x9q2w7
 //                    (choose a random one; it is never shown anywhere). Needs APP_SOURCE too.
-//   APP_SOURCE       where the public app files are served, e.g. https://yourname.github.io/levego-tabla
+//   APP_SOURCE       where the public app files are served, e.g. https://yourname.github.io/legtisztasag
 //                    The Worker serves those files under APP_PATH and answers js/config.js itself with
 //                    this proxy's address, so the public code never contains it.
 //   WAQI_TOKEN       (type: Secret) your own free World Air Quality Index token. Enables /waqi/<lat>,<lon>:
@@ -18,7 +18,7 @@
 //                    leaves the Worker. Leave it unset in a public deployment: everyone would use your token.
 // Optional binding: a KV namespace bound as CACHE (shared cache across Cloudflare locations).
 
-const VERSION = '2026.12.10';
+const VERSION = '2026.12.11';
 const MAX_BYTES = 8 * 1024 * 1024;                       // largest upstream body accepted (feeds are ≤ 1 MB)
 const DEV_ORIGINS = ['http://localhost:8791', 'http://127.0.0.1:8791'];
 const RATE = { max: 120, windowMs: 10 * 60 * 1000 };   // per visitor IP, best effort
@@ -206,7 +206,7 @@ export default {
     if (request.method !== 'GET') return json({ error: 'GET only' }, 405, cors.h);
 
     if (url.pathname === '/' || url.pathname === '/health') {
-      return json({ ok: true, name: 'Levegő-tábla proxy', version: VERSION, kv: !!env.CACHE,
+      return json({ ok: true, name: 'Légtisztaság proxy', version: VERSION, kv: !!env.CACHE,
         routes: ROUTES.map(r => ({ path: r.re.source, ttl: r.ttl, enabled: (!r.gate || env[r.gate] === 'on') && (!r.needs || !!env[r.needs]), licence: r.licence })) }, 200, cors.h);
     }
 
@@ -224,7 +224,7 @@ export default {
       try {
         const load = async () => {
           if (r.before) await r.before();
-          const up = await fetch(target, { headers: { 'User-Agent': 'Levego-tabla-proxy/1 (family air-quality board)' }, signal: AbortSignal.timeout(15000) });
+          const up = await fetch(target, { headers: { 'User-Agent': 'Legtisztasag-proxy/1 (family air-quality board)' }, signal: AbortSignal.timeout(15000) });
           if (!up.ok) throw new Error(`upstream HTTP ${up.status}`);
           if (+up.headers.get('Content-Length') > MAX_BYTES) throw new Error('upstream response too large');
           const raw = { body: up.body ? await readCapped(up, MAX_BYTES) : await up.arrayBuffer(), type: up.headers.get('Content-Type') || 'application/octet-stream' };

@@ -11,11 +11,11 @@ HungaroMet open-data files, German UBA stations), caches them, and limits reques
 
 ## 2. Create the Worker
 1. In the dashboard menu choose **Compute (Workers) → Workers & Pages** → **Create** → **Create Worker** (or "Start with Hello World").
-2. Name it **`levego-proxy`** → **Deploy**. Cloudflare gives it an address like
-   `https://levego-proxy.<your-subdomain>.workers.dev`.
+2. Name it **`legtisztasag`** → **Deploy**. Cloudflare gives it an address like
+   `https://legtisztasag.<your-subdomain>.workers.dev`.
 3. Click **Edit code**. Delete everything in the editor, paste the whole content of
    [`worker.js`](worker.js), then click **Deploy**.
-4. Open `https://levego-proxy.<your-subdomain>.workers.dev/health` — you should see `"ok": true`.
+4. Open `https://legtisztasag.<your-subdomain>.workers.dev/health` — you should see `"ok": true`.
 
 ## 3. Settings (Worker → Settings → Variables and Secrets → Add)
 | Name | Value | Why |
@@ -28,16 +28,16 @@ Click **Deploy** (or Save) after adding them.
 
 ## 4. Optional: shared cache (KV)
 Speeds things up when family members are in different places and keeps upstream calls minimal.
-1. **Storage & Databases → KV → Create** a namespace called `levego-cache`.
-2. Worker → **Settings → Bindings → Add → KV namespace**: variable name **`CACHE`**, namespace `levego-cache` → Deploy.
+1. **Storage & Databases → KV → Create** a namespace called `legtisztasag-cache`.
+2. Worker → **Settings → Bindings → Add → KV namespace**: variable name **`CACHE`**, namespace `legtisztasag-cache` → Deploy.
 3. `/health` now shows `"kv": true`.
 
 ## 5. Connect the app
 Either way, the public code stays free of your address:
 - **Your own private copy, served by this Worker (recommended).** Add two variables: `APP_SOURCE` = where the
-  public app files are online (e.g. `https://yourname.github.io/levego-tabla`) and `APP_PATH` = a random
+  public app files are online (e.g. `https://yourname.github.io/legtisztasag`) and `APP_PATH` = a random
   private path such as `/f-k3x9q2w7` (letters, digits, `-` or `_`, at least 6 characters). Your copy is then at
-  `https://levego-proxy.<your-subdomain>.workers.dev/f-k3x9q2w7/`; the Worker answers `js/config.js` there with
+  `https://legtisztasag.<your-subdomain>.workers.dev/f-k3x9q2w7/`; the Worker answers `js/config.js` there with
   its own address, so official stations and warnings work. Share that link only privately. Search engines are
   told not to index it, and `/health` never shows it.
 - **A copy you host yourself:** put the Worker address in `js/config.js` of that copy, or on one device in
