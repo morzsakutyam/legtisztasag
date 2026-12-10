@@ -5,7 +5,7 @@ import { loadPlace, offlineCopy } from './data.js';
 import { viewNow } from './now.js';
 import { compareRow, viewCompare } from './compare.js';
 import { DEFAULT_PROXY } from './proxy.js';
-import { INFO, infoBtn, startTour } from './help.js';
+import { INFO, INSTALL, infoBtn, startTour, platform, isInstalled } from './help.js';
 import { classify } from './indicators.js';
 
 const $ = id => document.getElementById(id);
@@ -90,13 +90,45 @@ function maybeTour() {
 $('helpBtn').onclick = () => { showTab('now'); startTour(); };
 
 /* ---------- (i) explanations ---------- */
+function showInfo([t, x]) {
+  $('infoTitle').textContent = t; $('infoText').innerHTML = x;   // texts are our own (help.js), never data
+  $('infoDlg').showModal();
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-info]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();   // inside a <summary> it must not fold the group
-  const [t, x] = INFO[b.dataset.info] || ['', ''];
-  $('infoTitle').textContent = t; $('infoText').innerHTML = x;   // texts are our own (help.js), never data
-  $('infoDlg').showModal();
+  showInfo(INFO[b.dataset.info] || ['', '']);
 }, true);
+
+/* ---------- "put it on the home screen" card ---------- */
+const INSTALL_HIDE = 'lt_install_hide';
+let installEvt = null;   // Chrome/Edge/Android: the browser's own install prompt, when it offers one
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; localStorage.setItem(INSTALL_HIDE, '1'); renderInstall(); });
+function showInstallHelp() {
+  const pf = platform(), others = Object.keys(INSTALL).filter(k => k !== pf);
+  const [t, x] = INSTALL[pf];
+  showInfo([`Kitétel a kezdőképernyőre`, `<p><b>${t}</b></p>${x}<details><summary>Másik eszközön</summary>${others.map(k => `<p><b>${INSTALL[k][0]}</b></p>${INSTALL[k][1]}`).join('')}</details>`]);
+}
+function renderInstall() {
+  const c = $('installCard');
+  if (isInstalled() || localStorage.getItem(INSTALL_HIDE)) { c.hidden = true; return; }
+  c.hidden = false;
+  c.innerHTML = `<p><b>📲 Tedd ki a kezdőképernyőre</b> – egy koppintással nyílik, mint egy app, és net nélkül is mutatja az utoljára betöltött adatokat.</p>
+    <div class="row gap">${installEvt ? '<button type="button" class="pri" id="installNow">Telepítés</button>' : ''}
+    <button type="button" ${installEvt ? '' : 'class="pri"'} id="installHow">Megmutatom, hogyan</button>
+    <button type="button" class="ghost" id="installLater">Most nem</button></div>`;
+}
+$('installCard').addEventListener('click', async e => {
+  if (e.target.id === 'installHow') showInstallHelp();
+  if (e.target.id === 'installLater') { localStorage.setItem(INSTALL_HIDE, '1'); renderInstall(); }
+  if (e.target.id === 'installNow' && installEvt) {
+    installEvt.prompt();
+    const r = await installEvt.userChoice.catch(() => null);
+    installEvt = null; if (r?.outcome === 'accepted') localStorage.setItem(INSTALL_HIDE, '1');
+    renderInstall();
+  }
+});
 
 /* ---------- nearby sensors and station on a map ---------- */
 async function nearMap() {
@@ -201,7 +233,8 @@ function renderSettings() {
       <button type="button" id="shareApp">${T.shareApp}</button>
       <button type="button" id="sharePlace" ${P.place ? '' : 'disabled'}>${T.sharePlace}</button></div>
       <p id="shareMsg" class="mute" role="status"></p></fieldset>
-    <fieldset><legend>Útmutató</legend><button type="button" id="tourAgain">Bemutató újra</button></fieldset>
+    <fieldset><legend>Útmutató</legend><div class="row gap"><button type="button" id="tourAgain">Bemutató újra</button>
+      ${isInstalled() ? '' : '<button type="button" id="installHelp">Kitétel a kezdőképernyőre</button>'}</div></fieldset>
     <details class="adv" ${advOpen ? 'open' : ''}><summary>Haladó beállítások (általában nem kell hozzányúlni)</summary>
       <label class="row gap"><input type="checkbox" id="corr" ${P.correct !== false ? 'checked' : ''}> Modell igazítása a közeli (≤ 10 km) hivatalos állomáshoz ${infoBtn('correct')}</label>
       <label for="proxyUrl">Proxy címe ${infoBtn('proxy')}</label>
@@ -219,6 +252,7 @@ $('settingsBody').addEventListener('click', async e => {
   const d = e.target.closest('[data-delfav]');
   if (d) { P.favourites.splice(+d.dataset.delfav, 1); saveProfile(P); renderAll(); return; }
   if (e.target.id === 'tourAgain') { showTab('now'); startTour(); return; }
+  if (e.target.id === 'installHelp') { showInstallHelp(); return; }
   if (e.target.id === 'shareApp') share(location.origin + location.pathname);
   if (e.target.id === 'sharePlace' && P.place) {
     const p = P.place;
@@ -360,7 +394,7 @@ function readHash() {
 }
 
 /* ---------- boot ---------- */
-function renderAll() { renderHeader(); renderNow(); renderCompare(); renderSettings(); }
+function renderAll() { renderHeader(); renderInstall(); renderNow(); renderCompare(); renderSettings(); }
 applyTheme(); if (readHash()) saveProfile(P); renderAll();
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) { readHash(); saveProfile(P); renderAll(); } });
 Promise.all(['rules/thresholds.json', 'rules/advice.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.json())))

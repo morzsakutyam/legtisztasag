@@ -42,9 +42,30 @@ export const INFO = {
     'A World Air Quality Index (aqicn.org) a világ hivatalos mérőállomásait gyűjti. Ha kérsz tőlük ingyenes kulcsot és beírod ide, azokon a helyeken is látsz hivatalos állomást, ahol az app saját forrásai nem érnek el (pl. külföldön). Nem kötelező; a kulcs csak ezen az eszközön marad.']
 };
 
+/* ---------- putting the app on the home screen ---------- */
+// The exact menu names are checked against real screenshots; images go to help/ when we have them.
+export function platform(ua = navigator.userAgent) {
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios) return /CriOS|FxiOS|EdgiOS/.test(ua) ? 'ios-other' : 'ios';
+  if (/Android/.test(ua)) return 'android';
+  return 'desktop';
+}
+export const INSTALL = {
+  ios: ['iPhone / iPad – Safari',
+    '<ol><li>Lent középen koppints a <b>Megosztás</b> gombra (négyzet felfelé mutató nyíllal).</li><li>Görgess lejjebb, és válaszd: <b>Főképernyőhöz adás</b>.</li><li>Jobb felül: <b>Hozzáadás</b>.</li></ol>Ezután a kezdőképernyőn ott lesz a Légtisztaság ikon; onnan úgy nyílik, mint egy app.'],
+  'ios-other': ['iPhone / iPad – Chrome',
+    '<ol><li>A címsor jobb végén koppints a <b>Megosztás</b> gombra (négyzet felfelé mutató nyíllal).</li><li>Válaszd: <b>Főképernyőhöz adás</b> (ha nem látod, görgess lejjebb, vagy koppints a „Továbbiak” lehetőségre).</li><li>Jobb felül: <b>Hozzáadás</b>.</li></ol>Ha ez a lehetőség hiányzik, nyisd meg ugyanezt a linket <b>Safariban</b>, és ott add hozzá.'],
+  android: ['Android – Chrome',
+    '<ol><li>Jobb felül koppints a <b>⋮</b> (három pont) menüre.</li><li>Válaszd: <b>Hozzáadás a kezdőképernyőhöz</b> vagy <b>Alkalmazás telepítése</b>.</li><li>Erősítsd meg: <b>Telepítés</b> / <b>Hozzáadás</b>.</li></ol>'],
+  desktop: ['Számítógép – Chrome vagy Edge',
+    '<ol><li>A címsor jobb végén kattints a <b>telepítés</b> ikonra (képernyő lefelé mutató nyíllal), ha látod.</li><li>Ha nincs ilyen: <b>⋮</b> (Edge-ben <b>…</b>) menü → keresd a <b>telepítés</b> / <b>Alkalmazások</b> pontot.</li><li>Kattints: <b>Telepítés</b>.</li></ol>Utána a Start menüből vagy az asztalról saját ablakban nyílik meg.']
+};
+export const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
 // [selector, title, text]; steps whose element is missing are skipped
 export const TOUR = [
-  ['#placeBtn', 'Hely kiválasztása', 'Ide koppintva választasz helyet: írd be a település vagy a cím nevét, vagy nyomd meg a „Saját helyem” gombot.'],
+  ['#installCard', 'Tedd ki a kezdőképernyőre', 'Így egy koppintással megnyílik, mint egy app. A „Megmutatom, hogyan” gomb lépésenként leírja a te eszközödre.'],
+  ['#placeBtn', 'Hely kiválasztása','Ide koppintva választasz helyet: írd be a település vagy a cím nevét, vagy nyomd meg a „Saját helyem” gombot.'],
   ['#favs', 'Kedvenc helyek', 'A kiválasztott helyek itt maradnak – egy koppintással váltasz köztük.'],
   ['.hero .badge', 'Összkép', 'Milyen most a levegő, egy szóban: jó, elfogadható, közepes, rossz… A szín is ezt mutatja.'],
   ['.hero .big', 'A legfontosabb szám', 'PM2,5: a finom por mennyisége. Ez a legfontosabb egészségügyi mutató. Az (i) gombok mindenhol rövid magyarázatot adnak.'],
