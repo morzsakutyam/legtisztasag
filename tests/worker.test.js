@@ -32,6 +32,10 @@ globalThis.fetch = async (url) => {
     if (f === 'js/app.js') return new Response('// app', { headers: { 'Content-Type': 'application/javascript' } });
     return new Response('404', { status: 404 });
   }
+  if (String(url).startsWith('https://api.waqi.info/')) {
+    if (String(url).includes('token=FAKE-BROKEN')) return new Response('down', { status: 500 });
+    return new Response(JSON.stringify({ status: 'ok', data: { city: { name: 'Wien Taborstraße', geo: [48.21, 16.38] }, iaqi: { pm25: { v: 55 } }, time: { iso: new Date().toISOString() } } }), { headers: { 'Content-Type': 'application/json' } });
+  }
   if (String(url).includes('feeds-huge')) return new Response('x', { headers: { 'Content-Length': String(9 * 1024 * 1024) } });
   if (String(url).includes('airquality/json')) return new Response(`{"seen":"${url}"}`, { headers: { 'Content-Type': 'application/json' } });
   if (String(url).includes('api/terkep')) return new Response('{"data":[]}', { headers: { 'Content-Type': 'application/json' } });
@@ -134,6 +138,20 @@ test('családi példány: saját oldalról jöhet adatkérés; beállítás nél
   eq((await call('/x/', { origin: null }, { APP_PATH: '/x', APP_SOURCE: 'https://me.github.io/levego-tabla' })).status, 403, 'too short to be secret');
   const h = JSON.stringify(await (await call('/health', { origin: null }, env)).json());
   eq(h.includes('f-test1234'), false, 'health never reveals the path');
+});
+test('WAQI: kulcs nélkül 403; kulccsal élő válasz, nincs gyorsítótár, a kulcs sehol nem jelenik meg', async () => {
+  eq((await call('/waqi/48.21,16.38', { ip: '7.7.7.1' })).status, 403, 'no token set');
+  const env = { WAQI_TOKEN: 'FAKE-SECRET-1' };
+  upstreamCalls = 0;
+  const a = await call('/waqi/48.21,16.38', { ip: '7.7.7.1' }, env), b = await call('/waqi/48.21,16.38', { ip: '7.7.7.1' }, env);
+  eq(a.status, 200); eq(a.headers.get('X-Cache'), 'LIVE'); eq(a.headers.get('Cache-Control'), 'no-store');
+  eq(upstreamCalls, 2, 'never cached (WAQI terms)');
+  const text = await a.text(); eq(text.includes('FAKE-SECRET'), false, 'token in body'); eq(JSON.parse(text).status, 'ok'); await b.text();
+  const err = await call('/waqi/48.21,16.38', { ip: '7.7.7.1' }, { WAQI_TOKEN: 'FAKE-BROKEN' });
+  eq(err.status, 502); const et = await err.text(); eq(et.includes('FAKE-BROKEN'), false, 'token in error: ' + et);
+  const h = await (await call('/health', {}, env)).text(); eq(h.includes('FAKE-SECRET'), false, 'token in health');
+  eq(JSON.parse(h).routes.find(x => x.path.includes('waqi')).enabled, true);
+  eq((await call('/waqi/48.2,16.38', { ip: '7.7.7.1' }, env)).status, 404, 'coordinates must be rounded to 2 decimals');
 });
 test('sebességkorlát: 120 kérés / 10 perc / látogató', async () => {
   let last;

@@ -39,7 +39,7 @@ export const INFO = {
   proxy: ['Proxy – mi ez?',
     'Egy kis közvetítő szerver. Egyes hivatalos adatforrások (HungaroMet, Meteoalarm, német UBA) böngészőből közvetlenül nem érhetők el, ezért ezeket egy proxy kéri le. A családi linkben ez már be van állítva, nem kell hozzányúlni.'],
   waqi: ['WAQI-kulcs – mi ez?',
-    'A World Air Quality Index (aqicn.org) a világ hivatalos mérőállomásait gyűjti. Ha kérsz tőlük ingyenes kulcsot és beírod ide, azokon a helyeken is látsz hivatalos állomást, ahol az app saját forrásai nem érnek el (pl. külföldön). Nem kötelező; a kulcs csak ezen az eszközön marad.']
+    'A World Air Quality Index (aqicn.org) a világ hivatalos mérőállomásait gyűjti. Ahol az app saját forrásai nem érnek el (pl. külföldön), innen mutatja a legközelebbi hivatalos állomást. A családi változatban ez már be van állítva, nem kell semmit beírni. Saját ingyenes kulcsot csak akkor írj ide, ha a nyilvános változatot használod; a kulcs csak ezen az eszközön marad.']
 };
 
 /* ---------- putting the app on the home screen ---------- */

@@ -13,9 +13,12 @@
 //   APP_SOURCE       where the public app files are served, e.g. https://yourname.github.io/levego-tabla
 //                    The Worker serves those files under APP_PATH and answers js/config.js itself with
 //                    this proxy's address, so the public code never contains it.
+//   WAQI_TOKEN       (type: Secret) your own free World Air Quality Index token. Enables /waqi/<lat>,<lon>:
+//                    the nearest WAQI station, fetched live and never stored (WAQI terms). The token never
+//                    leaves the Worker. Leave it unset in a public deployment: everyone would use your token.
 // Optional binding: a KV namespace bound as CACHE (shared cache across Cloudflare locations).
 
-const VERSION = '2026.12.9';
+const VERSION = '2026.12.10';
 const MAX_BYTES = 8 * 1024 * 1024;                       // largest upstream body accepted (feeds are ≤ 1 MB)
 const DEV_ORIGINS = ['http://localhost:8791', 'http://127.0.0.1:8791'];
 const RATE = { max: 120, windowMs: 10 * 60 * 1000 };   // per visitor IP, best effort
@@ -55,6 +58,11 @@ const ROUTES = [
     before: () => nominatimSlot(),
     transform: compactReverse,
     licence: '© OpenStreetMap contributors (ODbL) / Nominatim'
+  },
+  { // nearest WAQI station with the owner's secret token (env.WAQI_TOKEN); live only, never cached (WAQI terms)
+    re: /^\/waqi\/(-?\d{1,2}\.\d{2}),(-?\d{1,3}\.\d{2})$/, ttl: 0, needs: 'WAQI_TOKEN', noStore: true, secret: true,
+    upstream: (m, env) => `https://api.waqi.info/feed/geo:${m[1]};${m[2]}/?token=${encodeURIComponent(env.WAQI_TOKEN)}`,
+    licence: 'World Air Quality Index Project and the original networks — live display only, attribution required'
   }
 ];
 const UBA = 'https://luftdaten.umweltbundesamt.de/api/air-data/v4/';
@@ -199,7 +207,7 @@ export default {
 
     if (url.pathname === '/' || url.pathname === '/health') {
       return json({ ok: true, name: 'Levegő-tábla proxy', version: VERSION, kv: !!env.CACHE,
-        routes: ROUTES.map(r => ({ path: r.re.source, ttl: r.ttl, enabled: !r.gate || env[r.gate] === 'on', licence: r.licence })) }, 200, cors.h);
+        routes: ROUTES.map(r => ({ path: r.re.source, ttl: r.ttl, enabled: (!r.gate || env[r.gate] === 'on') && (!r.needs || !!env[r.needs]), licence: r.licence })) }, 200, cors.h);
     }
 
     // data routes are for the app's pages only. A missing Origin (direct calls, scripts) is refused here.
@@ -211,9 +219,10 @@ export default {
       const m = url.pathname.match(r.re);
       if (!m) continue;
       if (r.gate && env[r.gate] !== 'on') return json({ error: 'this source is switched off on this proxy', licence: r.licence }, 403, cors.h);
-      const target = r.upstream(m);
+      if (r.needs && !env[r.needs]) return json({ error: 'this source is not set up on this proxy', licence: r.licence }, 403, cors.h);
+      const target = r.upstream(m, env);
       try {
-        const e = await cached(target, r.ttl, env, async () => {
+        const load = async () => {
           if (r.before) await r.before();
           const up = await fetch(target, { headers: { 'User-Agent': 'Levego-tabla-proxy/1 (family air-quality board)' }, signal: AbortSignal.timeout(15000) });
           if (!up.ok) throw new Error(`upstream HTTP ${up.status}`);
@@ -221,14 +230,16 @@ export default {
           const raw = { body: up.body ? await readCapped(up, MAX_BYTES) : await up.arrayBuffer(), type: up.headers.get('Content-Type') || 'application/octet-stream' };
           if (raw.body.byteLength > MAX_BYTES) throw new Error('upstream response too large');
           return r.transform ? r.transform(raw.body) : raw;
-        });
+        };
+        // live-only sources skip every cache; their key would also hold the secret token
+        const e = r.noStore ? { ...(await load()), at: Date.now(), how: 'LIVE' } : await cached(target, r.ttl, env, load);
         return new Response(e.body, { status: 200, headers: {
           ...cors.h, 'Content-Type': e.type, 'X-Cache': e.how,
           'X-Upstream-Age': String(Math.round((Date.now() - e.at) / 1000)),
-          'Cache-Control': `public, max-age=${Math.min(r.ttl, 300)}`
+          'Cache-Control': r.noStore ? 'no-store' : `public, max-age=${Math.min(r.ttl, 300)}`
         } });
       } catch (err) {
-        return json({ error: String(err.message || err), source: target }, 502, cors.h);
+        return json({ error: String(err.message || err), source: r.secret ? new URL(target).host : target }, 502, cors.h);
       }
     }
     return json({ error: 'unknown route' }, 404, cors.h);

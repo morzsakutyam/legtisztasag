@@ -1,4 +1,4 @@
-# Setting up the Levegő-tábla proxy (Cloudflare Worker, free)
+# Setting up the Légtisztaság proxy (Cloudflare Worker, free)
 
 About 10 minutes. No credit card, no installation, all in the browser.
 The proxy fetches the sources a web page can't call directly (HungaroMet stations, Meteoalarm warnings,
@@ -22,6 +22,7 @@ HungaroMet open-data files, German UBA stations), caches them, and limits reques
 |---|---|---|
 | `OLM` | `on` | Turns on the HungaroMet station map. Its licence is still pending, so this is for **family use only**. Leave it out in a public copy. |
 | `ALLOWED_ORIGINS` | the app's web address, e.g. `https://yourname.github.io` | Only your app may use the proxy. Add it once the app is online (step 10 of the plan). `localhost:8791` always works. |
+| `WAQI_TOKEN` (type **Secret**) | your own free token from aqicn.org/data-platform/token | Optional. Shows the nearest WAQI station where no own network reaches (e.g. abroad). The token stays inside the Worker; answers are fetched live and never stored (WAQI terms). For a private copy only: in a public copy every visitor would use your token. |
 
 Click **Deploy** (or Save) after adding them.
 
@@ -55,5 +56,6 @@ for 10–15 minutes, so a whole family uses a few hundred requests a day.
 | `/odp/weather/…`, `/odp/climate/…` | HungaroMet open-data files (warnings, UV, observations) | 10 min |
 | `/uba/stations` | Umweltbundesamt (Germany) station list, compacted to `[code, name, lat, lon]` | 24 h |
 | `/uba/airquality/<DExx000>` | one UBA station's hourly values, yesterday to tomorrow | 15 min |
+| `/waqi/<lat>,<lon>` | nearest WAQI station, coordinates rounded to 2 decimals (needs `WAQI_TOKEN`) | none (live) |
 
 Updating later: open the Worker → Edit code → paste the new `worker.js` → Deploy.

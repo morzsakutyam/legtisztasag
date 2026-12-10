@@ -1,6 +1,6 @@
-// Step 9 sources: German UBA stations (via proxy), WAQI (your own token, straight from your browser),
+// Step 9 sources: German UBA stations (via proxy), WAQI (own token, or via a private proxy),
 // EFFIS burnt areas, GloFAS river flow, sea state, USGS earthquakes. Pure helpers are exported for the tests.
-import { proxyGet } from '../proxy.js';
+import { proxyGet, proxyBase } from '../proxy.js';
 import { distKm } from './official.js';
 import { wallClock } from './openmeteo.js';
 
@@ -46,7 +46,7 @@ export async function fetchUba(profile, lat, lon, signal) {
   return null;
 }
 
-/* ---------- WAQI: only with the user's own token, never through the shared proxy ---------- */
+/* ---------- WAQI: the user's own token, or a private proxy that keeps its owner's token secret ---------- */
 // WAQI gives US-EPA sub-indices (pre-2024 breakpoints), not concentrations: convert PM back to µg/m³
 const EPA = {
   pm2_5: [[0, 12, 0, 50], [12.1, 35.4, 51, 100], [35.5, 55.4, 101, 150], [55.5, 150.4, 151, 200], [150.5, 250.4, 201, 300], [250.5, 350.4, 301, 400], [350.5, 500.4, 401, 500]],
@@ -73,6 +73,13 @@ export function waqiStation(j, lat, lon) {
 export async function fetchWaqi(token, lat, lon, signal) {
   if (!token) return null;
   return waqiStation(await getJson(`https://api.waqi.info/feed/geo:${lat};${lon}/?token=${encodeURIComponent(token)}`, signal), lat, lon);
+}
+// your own token goes straight to WAQI; otherwise a proxy that holds its owner's token (a private family copy) may answer
+export async function fetchWaqiAny(profile, lat, lon, signal) {
+  if (profile?.waqi) return fetchWaqi(profile.waqi, lat, lon, signal);
+  if (!proxyBase(profile)) return null;
+  const { body } = await proxyGet(profile, `/waqi/${lat.toFixed(2)},${lon.toFixed(2)}`, signal);
+  return waqiStation(body, lat, lon);
 }
 
 /* ---------- fires: EFFIS burnt areas mapped in the last 7 days (Europe and the Mediterranean) ---------- */

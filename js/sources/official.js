@@ -1,7 +1,7 @@
 // Official sources: nearest reference station (HungaroMet via proxy, ARSO, ARPA Lombardia)
 // and Meteoalarm weather warnings (via proxy). Pure helpers are exported for the tests.
 import { proxyGet, proxyBase } from '../proxy.js';
-import { fetchUba, fetchWaqi } from './extra.js';   // circular on purpose: functions only, used after load
+import { fetchUba, fetchWaqiAny } from './extra.js';   // circular on purpose: functions only, used after load
 
 const ok = v => v != null && Number.isFinite(v);
 const jsonOk = r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
@@ -297,10 +297,10 @@ export async function fetchOfficial(p, signal, profile) {
   if (inBox(BOX.DE, p.lat, p.lon) && proxyBase(profile)) jobs.push(fetchUba(profile, p.lat, p.lon, signal));
   const res = await Promise.allSettled(jobs);
   let got = res.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value).sort((a, b) => a.dist - b.dist);
-  // WAQI only when no own-network station is close, and only with the user's own token
-  if ((!got.length || got[0].dist > SHOW_KM) && profile?.waqi) {
-    try { const w = await fetchWaqi(profile.waqi, p.lat, p.lon, signal); if (w && Object.keys(w.values).length) got = [w, ...got].sort((a, b) => a.dist - b.dist); }
-    catch (e) { res.push({ status: 'rejected', reason: e }); }
+  // WAQI only when no own-network station is close: with the user's own token, or through a proxy holding its owner's token
+  if ((!got.length || got[0].dist > SHOW_KM) && (profile?.waqi || proxyBase(profile))) {
+    try { const w = await fetchWaqiAny(profile, p.lat, p.lon, signal); if (w && Object.keys(w.values).length) got = [w, ...got].sort((a, b) => a.dist - b.dist); }
+    catch (e) { if (profile?.waqi) res.push({ status: 'rejected', reason: e }); }   // a proxy without a token is not an error
   }
   if (!jobs.length && !got.length) return { none: true, ms: 0 };
   if (!got.length) {

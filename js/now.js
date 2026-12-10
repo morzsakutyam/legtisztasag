@@ -71,7 +71,7 @@ function stripCard(air, i, R, win, base, corr) {
 }
 
 const OFF_LABEL = { pm2_5: 'PM2,5', pm10: 'PM10', nitrogen_dioxide: 'NO₂', ozone: 'O₃', sulphur_dioxide: 'SO₂', carbon_monoxide: 'CO', benzene: 'benzol' };
-const COVERED = 'Magyarország (HungaroMet), Szlovénia (ARSO), Lombardia (ARPA), Dél-Tirol (APPA Bolzano), Németország (UBA); máshol WAQI saját kulccsal (Beállítások)';
+const COVERED = 'Magyarország (HungaroMet), Szlovénia (ARSO), Lombardia (ARPA), Dél-Tirol (APPA Bolzano), Németország (UBA); máshol a WAQI legközelebbi állomása, ha be van állítva';
 
 function officialLine(D, R) {
   const st = D.status.find(s => s.id === 'off'), o = D.off, wn = D.warn;
