@@ -42,9 +42,12 @@ export function confidence(snap) {
 
 // Óvatos: when usable nearby sensors read higher than the model, act on the worse value.
 // Hivatalos: a close official station replaces the model. Óvatos: the worst of model, usable sensors, station.
+// A close station that gives only an overall index (HungaroMet): that measurement outranks the model, so in Óvatos
+// only usable sensors (also measurements) may stand for the PM2.5 number; the model value is then shown as an estimate.
 export function pmForAdvice(snap, prof) {
-  const m = snap.v.pm2_5, s = snap.sensors, opm = closeOfficial(snap)?.v.pm2_5;
+  const m = snap.v.pm2_5, s = snap.sensors, o = closeOfficial(snap), opm = o?.v.pm2_5;
   if (prof.level === 'hivatalos') return ok(opm) ? { v: opm, from: 'hivatalos' } : { v: m, from: 'modell' };
+  if (o && o.band != null && !ok(opm)) return sensorsUsable(s) ? { v: s.pm25, from: 'szenzorok' } : { v: m, from: 'modell' };
   let best = { v: m, from: 'modell' };
   if (sensorsUsable(s) && (!ok(m) || s.pm25 > m)) best = { v: s.pm25, from: 'szenzorok' };   // also when the model is down
   if (ok(opm) && (!ok(best.v) || opm >= best.v)) best = { v: opm, from: 'hivatalos' };
@@ -52,10 +55,13 @@ export function pmForAdvice(snap, prof) {
 }
 
 /* ---------- verdict and why ---------- */
-export function verdict(snap, R, pm25, lvl = 'ovatos') {
+export function verdict(snap, R, pm25, lvl = 'ovatos', pmFrom = 'modell') {
   const o = closeOfficial(snap);
+  const indexOnly = o && o.band != null;
   let worst = null;
   for (const id of EAQI_IDS) {
+    // a station index covers what the station measures: the model's estimates do not override it
+    if (indexOnly && (id !== 'pm2_5' || pmFrom === 'modell')) continue;
     let v = id === 'pm2_5' ? pm25 : snap.v[id];
     const ov = o?.v[id];
     if (id !== 'pm2_5' && ok(ov)) v = lvl === 'hivatalos' || !ok(v) ? ov : Math.max(v, ov);
@@ -63,10 +69,10 @@ export function verdict(snap, R, pm25, lvl = 'ovatos') {
     const c = classify({ id, cls: 'eaqi' }, v, R);
     if (c && (!worst || c.i > worst.i)) worst = { ...c, id, v, short: SHORT[id] };
   }
-  // an official overall index (HungaroMet colour): replaces the model in Hivatalos, raises it in Óvatos
-  if (o && o.band != null) {
+  // an official overall index (HungaroMet colour): replaces the model in both levels; in Óvatos measured sensors may raise it
+  if (indexOnly) {
     const F = R.families.eaqi, b = { i: o.band, color: F.colors[o.band], text: F.categories[o.band], id: 'index', v: null, short: `${o.source}-index` };
-    if (lvl === 'hivatalos' || !worst || b.i > worst.i) worst = b;
+    if (lvl === 'hivatalos' || !worst || b.i >= worst.i) worst = b;
   }
   return worst;
 }
@@ -132,13 +138,13 @@ export function whyLine(snap, worst) {
   else if (c.pm10_wildfires >= 10) main = 'erdőtűzfüst';
   else if (c.dust >= 20 && pm10 && c.dust / pm10 >= 0.3) main = 'szaharai por';
   else if (worst.id === 'pm2_5' || worst.id === 'pm10') {
-    if (c.residential_elementary_carbon >= 1.5 || (pm25 && c.pm2_5_total_organic_matter / pm25 >= 0.45)) main = 'fűtési füst (fa, szén)';
-    else if (pm25 && c.secondary_inorganic_aerosol / pm25 >= 0.4) main = 'regionális, másodlagos szennyezés';
+    if (c.residential_elementary_carbon >= 1.5 || (pm25 && c.pm2_5_total_organic_matter / pm25 >= 0.45)) main = 'valószínű forrás: fűtés füstje (modellbecslés)';
+    else if (pm25 && c.secondary_inorganic_aerosol / pm25 >= 0.4) main = 'valószínű forrás: messziről érkező szennyezés';
     else main = 'szálló por';
-  } else main = { ozone: 'ózon (napsütés, hő)', nitrogen_dioxide: 'közlekedés (NO₂)', sulphur_dioxide: 'kén-dioxid (ipar, fűtés)', index: 'a közeli hivatalos állomás indexe' }[worst.id];
+  } else main = { ozone: 'ózon (napsütés, hőség)', nitrogen_dioxide: 'valószínű forrás: közlekedés (NO₂)', sulphur_dioxide: 'kén-dioxid (ipar, fűtés)', index: 'a közeli hivatalos mérőállomás szerint' }[worst.id];
   const parts = [main];
-  if (worst.i >= 2 && ((ok(w.blh) && w.blh < 300) || (ok(w.inv) && w.inv > -3))) parts.push('gyenge keveredés, inverzió');
-  else if (ok(w.wind) && w.wind >= 25) parts.push('erős szél szellőzteti');
+  if (worst.i >= 2 && ((ok(w.blh) && w.blh < 300) || (ok(w.inv) && w.inv > -3))) parts.push('áll a levegő (inverzió)');
+  else if (ok(w.wind) && w.wind >= 25) parts.push('az erős szél átszellőzteti');
   const f = (snap.fc?.pm2_5 || []).slice(1, 7).filter(ok);
   if (ok(pm25) && f.length) {
     const hi = Math.max(...f), lo = Math.min(...f);
@@ -176,7 +182,9 @@ export function advise(snap, A, R, prof) {
   const X = A.rules, lvl = prof.level === 'hivatalos' ? 'hivatalos' : 'ovatos';
   const shows = l => l === 'both' || l === lvl;
   const pm = pmForAdvice(snap, prof);
-  const worst = verdict(snap, R, pm.v, lvl);
+  const worst = verdict(snap, R, pm.v, lvl, pm.from);
+  // with a station index the model's PM2.5 is only an estimate: it does not trigger the mask advice
+  const pmAct = pm.from === 'modell' && closeOfficial(snap)?.band != null ? null : pm.v;
   const band = worst?.i ?? 0;
   const sens = !!prof.sensitive;
   const c = snap.causes || {}, w = snap.wx || {};
@@ -200,7 +208,7 @@ export function advise(snap, A, R, prof) {
   const rhythm = target ? fill(X.airing.rhythm, { n: target, win: win ? win.label : '–' }) : null;
 
   // FFP2
-  if (lvl === 'ovatos' && ((ok(pm.v) && pm.v >= X.ffp2.ovatos.pm25) || smoke || dust))
+  if (lvl === 'ovatos' && ((ok(pmAct) && pmAct >= X.ffp2.ovatos.pm25) || smoke || dust))
     act('ffp2', X.ffp2.ovatos.grade, 80, fill(X.ffp2.ovatos.text, { mins: X.ffp2.ovatos.outdoorMinutes }));
   if (lvl === 'hivatalos' && (smoke || dust) && band >= X.ffp2.hivatalos.minBand)
     act('ffp2', X.ffp2.hivatalos.grade, 80, X.ffp2.hivatalos.text);
@@ -287,15 +295,21 @@ export function advise(snap, A, R, prof) {
   // Hivatalos shows the station's own (older) value, not the model: describe that instead
   if (o && lvl === 'hivatalos' && conf.dots === 2 && ok(o.v.pm2_5) && !o.estimate)
     conf = { dots: 2, label: `közeli hivatalos mérés, de ${Math.round(o.age.pm2_5 / 60)} órás` };
-  if (o && worst && lvl === 'ovatos') {
-    const ow = verdict({ ...snap, v: {} }, R, o.v.pm2_5, 'hivatalos');
-    if (ow && worst.i - ow.i >= 2) conf = { dots: 2, label: `a modell rosszabbat mutat, mint a közeli állomás (${ow.text}); Óvatos: a rosszabbal számol` };
+  if (o && worst && lvl === 'ovatos' && o.band == null) {
+    const ow = verdict({ ...snap, v: {} }, R, o.v.pm2_5, 'hivatalos', 'hivatalos');
+    if (ow && worst.i - ow.i >= 2) conf = { dots: 2, label: `a modell rosszabbat becsül, mint amit a közeli állomás mér (${ow.text}); Óvatos módban a rosszabbat mutatom` };
+  }
+  // model far from the station index: say it, the headline follows the measurement
+  let modelGap = null;
+  if (o && o.band != null && ok(snap.v.pm2_5)) {
+    const mc = classify({ id: 'pm2_5', cls: 'eaqi' }, snap.v.pm2_5, R);
+    if (mc && Math.abs(mc.i - o.band) >= 1) modelGap = { v: snap.v.pm2_5, text: mc.text, worse: mc.i > o.band };
   }
 
   actions.sort((a, b) => b.prio - a.prio);
   flags.sort((a, b) => b.sev - a.sev);
   return {
-    level: lvl, verdict: worst, why: whyLine(snap, worst), conf, pm,
+    level: lvl, verdict: worst, why: whyLine(snap, worst), conf, pm, modelGap,
     actions: actions.slice(0, 3), more: actions.slice(3), flags, rhythm, window: win
   };
 }

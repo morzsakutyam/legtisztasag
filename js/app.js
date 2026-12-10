@@ -5,6 +5,8 @@ import { loadPlace, offlineCopy } from './data.js';
 import { viewNow } from './now.js';
 import { compareRow, viewCompare } from './compare.js';
 import { DEFAULT_PROXY } from './proxy.js';
+import { INFO, infoBtn, startTour } from './help.js';
+import { classify } from './indicators.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,7 +55,7 @@ let nowCtl = null, nowData = null, nowLoading = null;
 async function renderNow(force = false) {
   if (!P.place) { $('nowBody').innerHTML = `<div class="card"><p>${T.noPlace}</p></div>`; return; }
   const p = P.place;
-  if (!force && nowData && samePlace(nowData.place, p)) { $('nowBody').innerHTML = viewNow(p, nowData.D, RULES, P, ADVICE); return; }
+  if (!force && nowData && samePlace(nowData.place, p)) { $('nowBody').innerHTML = viewNow(p, nowData.D, RULES, P, ADVICE); maybeTour(); return; }
   if (!force && nowLoading && samePlace(nowLoading, p)) return;   // already loading this place; it renders with the latest rules
   nowCtl?.abort(); nowCtl = new AbortController(); nowLoading = p;
   const ctl = nowCtl;
@@ -64,6 +66,7 @@ async function renderNow(force = false) {
     if (ctl !== nowCtl) return;
     nowData = { place: p, D };
     $('nowBody').innerHTML = viewNow(p, D, RULES, P, ADVICE);
+    maybeTour();
   } catch (err) {
     if (err.name === 'AbortError') return;
     const last = offlineCopy(p);
@@ -72,7 +75,56 @@ async function renderNow(force = false) {
     if (ctl === nowCtl) nowLoading = null;
   }
 }
-$('nowBody').addEventListener('click', e => { if (e.target.id === 'refresh') renderNow(true); });
+$('nowBody').addEventListener('click', e => {
+  if (e.target.id === 'refresh') renderNow(true);
+  if (e.target.id === 'nearMapBtn') nearMap();
+});
+
+// first start: once the first place's data is on screen, show the guided tour
+const TOUR_KEY = 'lt_tour_seen';
+function maybeTour() {
+  if (localStorage.getItem(TOUR_KEY) || !document.querySelector('#tab-now:not([hidden]) .hero') || dlg.open) return;
+  localStorage.setItem(TOUR_KEY, '1');
+  setTimeout(() => startTour(), 600);
+}
+$('helpBtn').onclick = () => { showTab('now'); startTour(); };
+
+/* ---------- (i) explanations ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-info]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();   // inside a <summary> it must not fold the group
+  const [t, x] = INFO[b.dataset.info] || ['', ''];
+  $('infoTitle').textContent = t; $('infoText').innerHTML = x;   // texts are our own (help.js), never data
+  $('infoDlg').showModal();
+}, true);
+
+/* ---------- nearby sensors and station on a map ---------- */
+async function nearMap() {
+  const D = nowData?.D, p = P.place; if (!D || !p) return;
+  const box = $('nearMap'); box.hidden = false; $('nearMapBtn').hidden = true;
+  try {
+    await loadLeaflet();
+    const m = L.map(box, { zoomControl: true });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> közreműködők' }).addTo(m);
+    const pts = [[p.lat, p.lon]];
+    L.marker([p.lat, p.lon]).addTo(m).bindPopup(esc(p.name));
+    const col = v => classify({ id: 'pm2_5', cls: 'eaqi' }, v, RULES)?.color || '#3b4fd8';
+    for (const s of D.sc?.sensors || []) {
+      if (!Number.isFinite(s.lat) || !Number.isFinite(s.pm25)) continue;
+      L.circleMarker([s.lat, s.lon], { radius: 8, color: '#222', weight: 1, fillColor: col(s.pm25), fillOpacity: 0.9 })
+        .addTo(m).bindPopup(`Szenzor #${esc(s.id)}<br>PM2,5: <b>${Math.round(s.pm25)}</b> µg/m³<br>${s.dist.toFixed(1)} km`);
+      pts.push([s.lat, s.lon]);
+    }
+    const o = D.off;
+    if (o && !o.none && Number.isFinite(o.lat)) {
+      L.marker([o.lat, o.lon], { icon: L.divIcon({ className: 'stmark', html: '★', iconSize: [26, 26] }) })
+        .addTo(m).bindPopup(`Hivatalos állomás: <b>${esc(o.name)}</b><br>${esc(o.source)}, ${o.dist.toFixed(1)} km`);
+      pts.push([o.lat, o.lon]);
+    }
+    m.fitBounds(pts, { padding: [24, 24], maxZoom: 14 });
+    setTimeout(() => m.invalidateSize(), 60);
+  } catch { box.hidden = true; $('nearMapBtn').hidden = false; }
+}
 
 /* ---------- Összehasonlítás ---------- */
 // loads only while the tab is open; 3 places at a time; data kept 10 minutes
@@ -129,32 +181,36 @@ function seg(name, options, value) {
     `<button type="button" data-set="${name}" data-val="${v}" aria-pressed="${String(v) === String(value)}">${l}</button>`).join('')}</div>`;
 }
 function renderSettings() {
+  const advOpen = !!document.querySelector('#settingsBody details.adv[open]');
   $('settingsBody').innerHTML = `
-    <fieldset><legend>${T.level}</legend>
+    <fieldset><legend>${T.level} ${infoBtn('level')}</legend>
       ${seg('level', [['ovatos', T.levelOvatos], ['hivatalos', T.levelHivatalos]], P.level)}
       <p class="mute">${T.levelNote}</p>
-      <label class="row gap"><input type="checkbox" id="sens" ${P.sensitive ? 'checked' : ''}> ${T.sensitive}</label>
-      <label class="row gap"><input type="checkbox" id="corr" ${P.correct !== false ? 'checked' : ''}> Modell-előrejelzés igazítása a közeli (≤ 10 km) hivatalos állomáshoz</label>
-      <p class="mute">Kísérleti: a legutóbbi órás mérés és a modell arányával szoroz (0,25–4×), 24 óra alatt elhalványul. Nem validált módszer; kikapcsolva a nyers modell látszik.</p>
+      <label class="row gap"><input type="checkbox" id="sens" ${P.sensitive ? 'checked' : ''}> ${T.sensitive} ${infoBtn('sensitive')}</label>
     </fieldset>
-    <fieldset><legend>${T.people}</legend>${seg('people', [[0, '0'], [1, '1'], [2, '2+']], P.people)}</fieldset>
+    <fieldset><legend>${T.people} ${infoBtn('people')}</legend>${seg('people', [[0, '0'], [1, '1'], [2, '2+']], P.people)}
+      <p class="mute">${T.peopleNote}</p></fieldset>
     <fieldset><legend>${T.pollen}</legend><div class="chk">
       ${Object.entries(POLLEN).map(([k, l]) => `<label><input type="checkbox" data-pollen="${k}" ${P.pollen.includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}
     </div></fieldset>
     <fieldset><legend>${T.favs}</legend>
       ${P.favourites.length ? P.favourites.map((f, i) => `<div class="row gap" style="justify-content:space-between"><span>${esc(f.name)} <span class="mute">${esc(f.label)}</span></span><button type="button" data-delfav="${i}">${T.remove}</button></div>`).join('') : '<p class="mute">–</p>'}
     </fieldset>
-    <fieldset><legend>Proxy (haladó)</legend>
-      <input id="proxyUrl" type="url" inputmode="url" placeholder="${esc(DEFAULT_PROXY || 'https://levego-proxy.….workers.dev')}" value="${esc(P.proxy || '')}" aria-label="Proxy címe">
-      <p class="mute">A hivatalos állomásokat és figyelmeztetéseket hozza (HungaroMet, Meteoalarm, német UBA). Üresen hagyva az alapértelmezett cím érvényes${DEFAULT_PROXY ? '' : ' (még nincs beállítva)'}.</p>      <label for="waqiTok">WAQI-kulcs (nem kötelező)</label>
-      <input id="waqiTok" type="text" autocomplete="off" spellcheck="false" value="${esc(P.waqi || '')}" aria-label="WAQI-kulcs">
-      <p class="mute">Ha a közelben nincs saját hálózatú állomás, a World Air Quality Index legközelebbi állomását mutatja. Saját ingyenes kulcs: aqicn.org/data-platform/token. Csak ezen az eszközön marad, megosztott linkbe nem kerül; a kérés közvetlenül innen megy a WAQI-hoz.</p>
-    </fieldset>
     <fieldset><legend>${T.theme}</legend>${seg('theme', [['auto', 'Automatikus'], ['light', 'Világos'], ['dark', 'Sötét']], P.theme)}</fieldset>
     <fieldset><legend>${T.share}</legend><div class="row gap">
       <button type="button" id="shareApp">${T.shareApp}</button>
       <button type="button" id="sharePlace" ${P.place ? '' : 'disabled'}>${T.sharePlace}</button></div>
       <p id="shareMsg" class="mute" role="status"></p></fieldset>
+    <fieldset><legend>Útmutató</legend><button type="button" id="tourAgain">Bemutató újra</button></fieldset>
+    <details class="adv" ${advOpen ? 'open' : ''}><summary>Haladó beállítások (általában nem kell hozzányúlni)</summary>
+      <label class="row gap"><input type="checkbox" id="corr" ${P.correct !== false ? 'checked' : ''}> Modell igazítása a közeli (≤ 10 km) hivatalos állomáshoz ${infoBtn('correct')}</label>
+      <label for="proxyUrl">Proxy címe ${infoBtn('proxy')}</label>
+      <input id="proxyUrl" type="url" inputmode="url" placeholder="${esc(DEFAULT_PROXY ? 'beállítva (alapértelmezett)' : 'nincs beállítva')}" value="${esc(P.proxy || '')}">
+      <p class="mute">Üresen hagyva az alapértelmezett érvényes${DEFAULT_PROXY ? ' – ez a változat már be van állítva' : ''}.</p>
+      <label for="waqiTok">WAQI-kulcs (nem kötelező) ${infoBtn('waqi')}</label>
+      <input id="waqiTok" type="text" autocomplete="off" spellcheck="false" value="${esc(P.waqi || '')}">
+      <p class="mute">Ingyenes kulcs: aqicn.org/data-platform/token. Csak ezen az eszközön marad.</p>
+    </details>
     <p class="mute">${RULES ? T.rules(RULES) : ''}<br>${T.disclaimer}</p>`;
 }
 $('settingsBody').addEventListener('click', async e => {
@@ -162,6 +218,7 @@ $('settingsBody').addEventListener('click', async e => {
   if (s) { const k = s.dataset.set; P[k] = k === 'people' ? +s.dataset.val : s.dataset.val; saveProfile(P); applyTheme(); renderAll(); return; }
   const d = e.target.closest('[data-delfav]');
   if (d) { P.favourites.splice(+d.dataset.delfav, 1); saveProfile(P); renderAll(); return; }
+  if (e.target.id === 'tourAgain') { showTab('now'); startTour(); return; }
   if (e.target.id === 'shareApp') share(location.origin + location.pathname);
   if (e.target.id === 'sharePlace' && P.place) {
     const p = P.place;
@@ -185,7 +242,7 @@ $('settingsBody').addEventListener('change', e => {
 });
 async function share(url) {
   try {
-    if (navigator.share) { await navigator.share({ title: 'Levegő-tábla', url }); return; }
+    if (navigator.share) { await navigator.share({ title: 'Légtisztaság', url }); return; }
     await navigator.clipboard.writeText(url); $('shareMsg').textContent = T.copied;
   } catch { $('shareMsg').textContent = url; }
 }
@@ -199,21 +256,41 @@ $('closeDlg').onclick = () => dlg.close();
 let typeTimer = null;
 $('q').addEventListener('input', () => {
   clearTimeout(typeTimer);
-  if ($('q').value.trim().length >= 3) typeTimer = setTimeout(runSearch, 450);
+  if ($('q').value.trim().length >= 3) typeTimer = setTimeout(runSearch, 350);
 });
-$('searchForm').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typeTimer); runSearch(); });
+// Enter / Keres: when the list already answers this text, take the top hit at once
+$('searchForm').addEventListener('submit', e => {
+  e.preventDefault(); clearTimeout(typeTimer);
+  if (listFor === $('q').value.trim() && candidates.length) { pick(selected >= 0 ? selected : 0); return; }
+  runSearch(true);
+});
 
-async function runSearch() {
+let listFor = '';
+function showResults(list, q) {
+  const keep = selected >= 0 && candidates[selected] ? candidates[selected] : null;
+  candidates = list; listFor = q;
+  $('results').innerHTML = list.map((c, i) =>
+    `<li><button type="button" data-i="${i}">${esc(c.name)}<small>${esc(c.label)}</small></button></li>`).join('');
+  const again = keep ? list.findIndex(c => c.lat === keep.lat && c.lon === keep.lon) : -1;
+  if (list.length) choose(again >= 0 ? again : 0);
+}
+async function runSearch(fromEnter = false) {
   const q = $('q').value.trim(); if (!q) return;
-  searchCtl?.abort(); searchCtl = new AbortController();
-  $('searchMsg').textContent = T.searching; $('results').innerHTML = '';
+  searchCtl?.abort(); const ctl = searchCtl = new AbortController();
+  $('searchMsg').textContent = T.searching;
+  // the old list and map belong to the old text: clear them
+  $('results').innerHTML = ''; $('map').hidden = true; candidates = []; selected = -1; listFor = '';
+  let shown = false;
   try {
-    candidates = await search(q, searchCtl.signal);
-    $('searchMsg').textContent = candidates.length ? T.pickHint : T.noResults;
-    $('results').innerHTML = candidates.map((c, i) =>
-      `<li><button type="button" data-i="${i}">${esc(c.name)}<small>${esc(c.label)} · ${esc(c.src)}</small></button></li>`).join('');
-    if (candidates.length) choose(0);
-  } catch (err) { if (err.name !== 'AbortError') $('searchMsg').textContent = T.offline; }
+    const list = await search(q, ctl.signal, l => { if (ctl === searchCtl) { shown = true; showResults(l, q); $('searchMsg').textContent = T.searchingMore; } });
+    if (ctl !== searchCtl) return;
+    showResults(list, q);
+    $('searchMsg').textContent = list.length ? T.pickHint : T.noResults;
+    if (fromEnter && list.length && !shown) pick(0);   // Enter before any result: go to the top hit when it arrives
+  } catch (err) {
+    if (err.name === 'AbortError' || ctl !== searchCtl) return;
+    $('searchMsg').textContent = candidates.length ? T.pickHint : T.offline;
+  }
 }
 // one click on a result selects it; hovering/focusing previews it on the map
 $('results').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });
@@ -227,9 +304,7 @@ $('gpsBtn').onclick = () => {
   $('searchMsg').textContent = T.gpsAsk;
   navigator.geolocation.getCurrentPosition(async pos => {
     const c = await reverse(pos.coords.latitude, pos.coords.longitude);
-    candidates = [c];
-    $('results').innerHTML = `<li><button type="button" data-i="0">${esc(c.name)}<small>${esc(c.label)} · GPS</small></button></li>`;
-    $('searchMsg').textContent = T.pickHint; choose(0);
+    candidates = [c]; pick(0);   // your own location: no second tap needed
   }, () => { $('searchMsg').textContent = T.gpsDenied; }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
 };
 

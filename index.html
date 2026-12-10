@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1433">
-<meta name="description" content="Levegő-tábla: környezeti adatok és tanácsok bármely helyre">
-<title>Levegő-tábla</title>
+<meta name="description" content="Légtisztaság: környezeti adatok és tanácsok bármely helyre">
+<title>Légtisztaság</title>
+<meta name="apple-mobile-web-app-title" content="Légtisztaság">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -17,6 +18,7 @@
     <span class="pin" aria-hidden="true">◉</span><span id="placeName">Hely választása</span><span aria-hidden="true">▾</span>
   </button>
   <div id="favs" class="favs" role="list" aria-label="Kedvenc helyek"></div>
+  <button id="helpBtn" class="helpbtn" type="button" aria-label="Használati útmutató">?</button>
 </header>
 
 <main id="view">
@@ -54,6 +56,12 @@
     <label class="row gap"><input id="pickFav" type="checkbox" checked> kiválasztáskor kedvencekhez adom</label>
   </div>
   <p class="mute small">Keresés: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo Geocoding</a> (GeoNames, CC BY 4.0) · <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon (komoot)</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-közreműködők (ODbL)</p>
+</dialog>
+
+<dialog id="infoDlg" class="infodlg" aria-labelledby="infoTitle">
+  <h2 id="infoTitle"></h2>
+  <div id="infoText"></div>
+  <form method="dialog"><button class="pri" type="submit">Értem</button></form>
 </dialog>
 
 <script type="module" src="js/app.js"></script>

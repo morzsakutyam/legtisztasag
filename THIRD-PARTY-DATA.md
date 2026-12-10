@@ -1,6 +1,6 @@
 # Third-party data and software
 
-The code of Levegő-tábla is MIT-licensed (see `LICENSE`). **The data it shows is not**: each source keeps its own licence, and the app must keep showing the attribution lines below. The machine-readable list is `sources/registry.json`; this file is the human summary. Last checked: 2026-12-08.
+The code of Légtisztaság is MIT-licensed (see `LICENSE`). **The data it shows is not**: each source keeps its own licence, and the app must keep showing the attribution lines below. The machine-readable list is `sources/registry.json`; this file is the human summary. Last checked: 2026-12-08.
 
 | Source | What for | Licence / terms | Attribution the app shows | Public use |
 |---|---|---|---|---|

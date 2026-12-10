@@ -6,8 +6,8 @@ const MODEL_ONLY = 'modell, nem mérés';
 const NO_LIMIT = 'nincs egészségügyi határérték';
 
 export const GROUPS = [
-  ['pollutants', 'Légszennyezők'],
-  ['causes', 'Mi okozza?'],
+  ['pollutants', 'Mi van a levegőben?'],
+  ['causes', 'Honnan jön a szennyezés?'],
   ['pollen', 'Pollen'],
   ['weather', 'Időjárás és légkör'],
   ['water', 'Víz: folyó és tenger'],

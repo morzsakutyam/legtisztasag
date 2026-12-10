@@ -8,7 +8,7 @@
   },
   "sources": [
     { "id": "air", "name": "Open-Meteo Air Quality (CAMS Europe / global)", "endpoint": "https://air-quality-api.open-meteo.com/v1/air-quality", "via": "browser", "region": "world",
-      "licence": "Open-Meteo data CC BY 4.0; underlying CAMS data under the Copernicus licence", "attribution": "Generated using Copernicus Atmosphere Monitoring Service information {year}; Weather and air-quality data by Open-Meteo.com (CC BY 4.0, linked), processed by Levegő-tábla",
+      "licence": "Open-Meteo data CC BY 4.0; underlying CAMS data under the Copernicus licence", "attribution": "Generated using Copernicus Atmosphere Monitoring Service information {year}; Weather and air-quality data by Open-Meteo.com (CC BY 4.0, linked), processed by Légtisztaság",
       "limits": "free tier: non-commercial, < 10 000 calls/day", "public": "yes", "lastVerified": "2026-12-07" },
     { "id": "base", "name": "Open-Meteo Air Quality archive (5-year baseline)", "endpoint": "https://air-quality-api.open-meteo.com/v1/air-quality", "via": "browser", "region": "world",
       "licence": "as air", "attribution": "as air", "public": "yes", "lastVerified": "2026-12-07" },
@@ -46,7 +46,7 @@
     { "id": "openaq", "name": "OpenAQ", "endpoint": "https://api.openaq.org/v3/", "via": "-", "region": "world",
       "licence": "terms restrict building similar services; written permission needed", "attribution": "OpenAQ", "public": "off", "lastVerified": "2026-12-07" },
     { "id": "effis", "name": "EFFIS burnt areas (WFS, weekly points)", "endpoint": "https://maps.effis.emergency.copernicus.eu/effis", "via": "browser", "region": "Europe + Mediterranean",
-      "licence": "Copernicus Emergency Management Service, free use with attribution", "attribution": "European Union, Copernicus Emergency Management Service (EFFIS, CC BY 4.0); filtered and processed by Levegő-tábla", "public": "conditions", "lastVerified": "2026-12-08" },
+      "licence": "Copernicus Emergency Management Service, free use with attribution", "attribution": "European Union, Copernicus Emergency Management Service (EFFIS, CC BY 4.0); filtered and processed by Légtisztaság", "public": "conditions", "lastVerified": "2026-12-08" },
     { "id": "flood", "name": "GloFAS river discharge via Open-Meteo Flood API", "endpoint": "https://flood-api.open-meteo.com/v1/flood", "via": "browser", "region": "world (large rivers)",
       "licence": "Open-Meteo CC BY 4.0; GloFAS data Copernicus EMS", "attribution": "GloFAS / Copernicus EMS, Open-Meteo.com", "notes": "10-year distribution cached on the device for 7 days", "public": "yes", "lastVerified": "2026-12-08" },
     { "id": "marine", "name": "Open-Meteo Marine (waves, sea temperature)", "endpoint": "https://marine-api.open-meteo.com/v1/marine", "via": "browser", "region": "coasts",

@@ -107,3 +107,32 @@ h2{font-size:18px;margin:0 0 8px}
 .small{font-size:12px}
 .cflag{font-size:12px;color:var(--bad);white-space:nowrap}
 .seg button{font-size:13px;padding:0 10px}
+
+/* (i) explanations, help button, guided tour */
+button.info{min-height:0;width:22px;height:22px;padding:0;border-radius:50%;font:italic 700 13px/20px Georgia,serif;color:var(--acc);background:transparent;border:1.5px solid var(--acc);vertical-align:2px;margin-left:4px;flex:0 0 auto}
+button.info::after{content:'';position:absolute;inset:-11px}
+button.info{position:relative}
+.helpbtn{margin-left:auto;min-height:38px;width:38px;padding:0;border-radius:50%;font-size:18px;color:var(--acc);border:2px solid var(--acc)}
+.infodlg{max-width:520px}
+.infodlg h2{margin:0 0 8px;font-size:18px}
+.infodlg form{margin-top:14px;text-align:right}
+.note{font-size:14px;margin:6px 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.big.est b{opacity:.8}
+.big small{font-size:13px}
+h2.h3{font-size:16px;margin:0 0 6px}
+.grp summary h2+button.info{margin-left:0}
+details.adv{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0}
+details.adv summary{cursor:pointer;font-weight:600}
+details.adv label{display:flex;gap:6px;align-items:center;margin-top:10px}
+details.adv input[type=url],details.adv input[type=text]{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;box-sizing:border-box}
+#nearMap{height:300px;margin:8px 0}
+#nearMapBtn{margin:4px 0 8px}
+.stmark{color:#e0262f;font-size:26px;line-height:26px;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.tour{position:fixed;inset:0;z-index:50}
+.tour-dim{position:fixed;background:rgb(0 0 0/.62)}
+.tour-hole{position:fixed;border-radius:10px;pointer-events:none;outline:3px solid #fff}
+.tour-card{position:fixed;left:50%;transform:translateX(-50%);width:min(420px,92vw);background:var(--card);color:var(--ink);border-radius:14px;padding:14px;box-shadow:0 8px 30px rgb(0 0 0/.4);transition:top .25s}
+.tour-card p{margin:6px 0 10px}
+.tour-nav{justify-content:flex-end;align-items:center}
+.tour-nav .ghost{margin-right:auto;border:none;background:transparent;color:var(--mute)}
+@media (max-width:600px){.top .helpbtn{order:1}.top .favs{order:2;flex-basis:100%}}

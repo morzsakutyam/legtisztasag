@@ -1,4 +1,4 @@
-# Levegő-tábla
+# Légtisztaság
 
 Egyszerű, ingyenes környezet-egészségügyi tábla bármely helyre: légszennyezés, pollen, UV, hőség és hideg, időjárási figyelmeztetések, és ha van, folyó, tenger, tűz és földrengés. Egy ítélet, legfeljebb három teendő és egy 48 órás sáv. Fiók nincs, nem naplóz semmit; a család ugyanazt a linket használja, mindenki a saját eszközén állítja be magának.
 

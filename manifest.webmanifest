@@ -1,6 +1,6 @@
 {
-  "name": "Levegő-tábla",
-  "short_name": "Levegő",
+  "name": "Légtisztaság",
+  "short_name": "Légtisztaság",
   "description": "Környezeti adatok és tanácsok bármely helyre",
   "lang": "hu",
   "start_url": "./",

@@ -20,9 +20,9 @@
       "dailyTarget": { "0": null, "1": "2–3", "2": "4–5" },
       "waitIfBetterBy": 0.3,
       "minGain": 8,
-      "textNow": "Szellőztess most {min} percig (kereszthuzat)",
-      "textLater": "Szellőztetés: a legtisztább idő {win} h (most rosszabb); addig csak rövid, {min} perces lökés",
-      "rhythm": "Ritmus ma: {n} rövid szellőztetés · legjobb: {win} h"
+      "textNow": "Szellőztess most {min} percig, tárt ablakkal (kereszthuzattal a leggyorsabb)",
+      "textLater": "Szellőztess inkább {win} óra között, akkor lesz a legtisztább a levegő; addig csak röviden, {min} percre nyiss ablakot",
+      "rhythm": "Ma érdemes {n} alkalommal röviden szellőztetni · a legjobb időpont: {win} óra"
     },
     "ffp2": {
       "ovatos": { "grade": "C", "pm25": 50, "outdoorMinutes": 30,
@@ -38,17 +38,17 @@
     },
     "exercise": {
       "level": "ovatos", "grade": "B", "minBand": 3, "minBandSensitive": 2,
-      "text": "Megerőltető edzés a legtisztább ablakban ({win} h), zöld, forgalomtól távoli útvonalon",
+      "text": "A megerőltető edzést tedd a legtisztább időszakra ({win} óra), zöld, forgalomtól távoli helyen",
       "source": "EEA egészségügyi üzenetek; Tainio 2016 (fordulópont ~95 µg/m³ kerékpárnál)"
     },
     "roads": {
       "level": "ovatos", "grade": "C", "no2": 25,
-      "text": "Gyalog, biciklivel mellékutcán menj: a főút mentén jóval több az NO₂ és a korom",
+      "text": "Gyalog vagy biciklivel inkább mellékutcán menj: a forgalmas utak mentén jóval több a kipufogógáz (NO₂, korom)",
       "source": "WHO 2021 NO₂ 24 ó irányérték; útmenti gradiens-vizsgálatok"
     },
     "ozone": {
       "level": "both", "grade": "B", "o3": 100,
-      "text": "Ózon délután ({max} µg/m³): sportolj reggel, szellőztess este–éjjel",
+      "text": "Délután sok lesz az ózon ({max} µg/m³): sportolj reggel, szellőztess este vagy éjjel",
       "source": "WHO 2021 O₃ 8 ó irányérték 100 µg/m³"
     },
     "pollen": {
@@ -95,7 +95,7 @@
     "dust": { "level": "both", "grade": "B", "dust": 20, "share": 0.3,
       "flag": "Szaharai por (modell): {v} µg/m³" },
     "inversion": { "level": "both", "grade": "B", "blh": 200, "inv": -3,
-      "flag": "Gyenge keveredés / inverzió: a szennyezés megreked a talaj közelében" },
+      "flag": "Áll a levegő (inverzió): a szennyezés megreked a talaj közelében" },
     "humidSensors": { "level": "both", "grade": "B",
       "flag": "Párás, ködös idő: a közösségi szenzorok most túlbecsülnek" },
     "stormAsthma": { "level": "ovatos", "grade": "C", "cape": 1000, "grass": 20,

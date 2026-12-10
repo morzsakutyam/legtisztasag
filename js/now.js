@@ -5,6 +5,18 @@ import { buildSnapshot, fadeSeries, FADE_H } from './snapshot.js';
 import { advise } from './advice.js';
 import { stripSvg, weekVsNormal, weekLine } from './strip.js';
 import { bandFromColor, CLOSE_KM } from './sources/official.js';
+import { infoBtn } from './help.js';
+
+// where each detail group's numbers come from
+const GROUP_NOTE = {
+  pollutants: 'Forrás: Copernicus CAMS légminőség-modell (az Open-Meteón át) – erre a helyre számolt becslés, nem helyi mérés. A mért értékek fent, a „Mérések és modell” kártyán vannak.',
+  causes: 'Forrás: Copernicus CAMS modell – becslés arra, milyen eredetű részecskék vannak most a levegőben.',
+  pollen: 'Forrás: Copernicus CAMS pollenmodell (Európa).',
+  weather: 'Forrás: Open-Meteo időjárás-előrejelzés (nemzeti meteorológiai szolgálatok modelljeiből).',
+  water: 'Forrás: GloFAS (Copernicus) folyómodell és Open-Meteo Marine.',
+  background: 'Forrás: Copernicus CAMS globális modell.'
+};
+const GROUP_INFO = { pollutants: 'pollutants', causes: 'cause', weather: 'inversion' };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmt = (v, dec = 0) => {
@@ -51,7 +63,7 @@ function stripCard(air, i, R, win, base, corr) {
   const w = weekVsNormal(pm, i, base);
   const star = win ? `★ legtisztább 24 órán belül (7–22 h): ${esc(win.label)} h, átlag ${fmt(win.mean)} µg/m³` : '';
   return `<div class="card stripcard">
-    <div class="row gap" style="justify-content:space-between"><b>PM2,5 · 48 óra</b><span class="mute">${star}</span></div>
+    <div class="row gap" style="justify-content:space-between"><b>PM2,5 előrejelzés · 48 óra ${infoBtn('strip')}</b><span class="mute">${star}</span></div>
     ${svg}
     <p class="week">${weekLine(w)}</p>
     <p class="mute">Modell-előrejelzés (CAMS)${corr ? `, a közeli hivatalos állomáshoz igazítva (×${fmt(corr.f, 2)}; a korrekció ${FADE_H} óra alatt elhalványul)` : ''}. A szokásos érték ugyanennek a modellnek az elmúlt évekbeli, azonos időszakra számolt átlaga.</p>
@@ -104,7 +116,7 @@ function credits(D) {
   if (D.sea) parts.push('Open-Meteo Marine');
   if (D.fire && !D.fire.none) parts.push(`European Union, Copernicus Emergency Management Service (${ext('https://forest-fire.emergency.copernicus.eu/', 'EFFIS')}, ${CC})`);
   parts.push('helymeghatározás: © OpenStreetMap-közreműködők / Nominatim');
-  return parts.join(' · ') + '. Az adatokat a Levegő-tábla szűri, átlagolja, osztályba sorolja és tanácsot számol belőlük (feldolgozott, módosított adat).';
+  return parts.join(' · ') + '. Az adatokat a Légtisztaság app szűri, átlagolja, osztályba sorolja és tanácsot számol belőlük (feldolgozott, módosított adat).';
 }
 // river flow only where a real river runs through the model cell (median ≥ 5 m³/s)
 function riverLine(f) {
@@ -129,22 +141,29 @@ export function viewNow(place, D, R, prof, A) {
     if (v) {
       const msgs = R.families.eaqi.messages[prof.sensitive ? 'sensitive' : 'general'];
       const o = snap.official;
-      const kind = adv.pm.from === 'szenzorok' ? 'közeli szenzorok (Óvatos: a rosszabb értékkel számol)'
-        : adv.pm.from === 'hivatalos' || v.id === 'index' ? `hivatalos mérés: ${o.name}, ${fmt(o.dist, 1)} km (${o.source})`
-        : corr ? `modell a közeli állomáshoz igazítva (×${fmt(corr.f, 2)}), ${model}`
-        : `modellbecslés, ${model}`;
+      const station = o ? `${o.name}, ${fmt(o.dist, 1)} km, ${o.source}` : '';
+      const estimate = adv.pm.from === 'modell' && v.id === 'index';   // label from the station, number from the model
+      const kind = adv.pm.from === 'szenzorok' ? 'közeli közösségi szenzorok mérése'
+        : estimate ? `a címke hivatalos mérőállomásé (${station}), a szám modellbecslés`
+        : adv.pm.from === 'hivatalos' || v.id === 'index' ? `hivatalos mérőállomás: ${station}`
+        : corr ? `modell, a közeli állomás méréséhez igazítva (${model})`
+        : `modellbecslés (${model})`;
+      const gap = adv.modelGap && estimate
+        ? `<p class="note">A modell most ${fmt(adv.modelGap.v)} µg/m³-t becsül („${esc(adv.modelGap.text)}”), a ${esc(o.name)} mérőállomás szerint viszont <b>${esc(v.text)}</b> a levegő. A mérés az irányadó; a lenti grafikon a modell előrejelzése, ezért ott ${adv.modelGap.worse ? 'magasabb' : 'alacsonyabb'} értékek látszhatnak.</p>` : '';
+      const whyInfo = /inverzió/.test(adv.why) ? infoBtn('inversion') : /forrás/.test(adv.why) ? infoBtn('cause') : '';
       hero = `
       <div class="card hero" style="--c:${v.color};--ink:${inkOn(v.color)}">
         <div class="hero-top">
-          <span class="badge">${esc(v.text)}</span>
-          <span class="big">PM2,5 <b>${fmt(adv.pm.v)}</b> <small>µg/m³</small></span>
-          <span class="conf" title="megbízhatóság"><span class="dots">${'●'.repeat(adv.conf.dots)}${'○'.repeat(3 - adv.conf.dots)}</span> ${esc(adv.conf.label)}</span>
+          <span class="badge">${esc(v.text)}</span>${infoBtn('verdict')}
+          <span class="big${estimate ? ' est' : ''}">PM2,5${estimate ? ' <small>becslés</small>' : ''} <b>${fmt(adv.pm.v)}</b> <small>µg/m³</small> ${infoBtn('pm25')}</span>
+          <span class="conf"><span class="mute">megbízhatóság</span> <span class="dots">${'●'.repeat(adv.conf.dots)}${'○'.repeat(3 - adv.conf.dots)}</span> ${esc(adv.conf.label)} ${infoBtn('conf')}</span>
         </div>
-        <p class="why">${esc(adv.why)}${v.id !== 'pm2_5' && v.id !== 'index' && v.i >= 2 ? ` · meghatározó: ${v.short} ${fmt(v.v)} µg/m³` : ''}</p>
+        ${gap}
+        <p class="why">${esc(adv.why)}${v.id !== 'pm2_5' && v.id !== 'index' && v.i >= 2 ? ` · meghatározó: ${v.short} ${fmt(v.v)} µg/m³` : ''} ${whyInfo}</p>
         <ul class="acts">${adv.actions.map(actLi).join('')}</ul>
         ${adv.more.length ? `<details class="more"><summary>További tanácsok (${adv.more.length})</summary><ul class="acts">${adv.more.map(actLi).join('')}</ul></details>` : ''}
-        <p class="mute eea">EEA: ${esc(msgs[v.i])}</p>
-        <p class="mute">${esc(kind)} · ${adv.level === 'ovatos' ? 'Óvatos szint' : 'Csak hivatalos'} · A/B/C = hivatalos / vizsgálatok / elővigyázatosság</p>
+        <p class="mute eea">Az EEA ajánlása: ${esc(msgs[v.i])}</p>
+        <p class="mute">Adat: ${esc(kind)} ${infoBtn('source')} · ${adv.level === 'ovatos' ? 'Óvatos' : 'Csak hivatalos'} tanácsok ${infoBtn('level')} · A/B/C betűk ${infoBtn('grade')}</p>
       </div>
       ${stripCard(air, iA, R, adv.window, D.base, corr)}
       ${adv.rhythm ? `<div class="card slim">${esc(adv.rhythm)}</div>` : ''}
@@ -164,12 +183,13 @@ export function viewNow(place, D, R, prof, A) {
   // three separate source lines, never blended
   const lines = `
     <div class="card lines">
+      <h2 class="h3">Mérések és modell ${infoBtn('lines')}</h2>
       ${avgRow}
-      <div><span class="tag">Hivatalos mérés</span> ${officialLine(D, R)}</div>
+      <div><span class="tag">Hivatalos állomás</span> ${officialLine(D, R)}</div>
       <div><span class="tag">Közösségi szenzorok</span> ${sc
         ? `PM2,5 medián <b>${fmt(sc.pm25)}</b> (${fmt(sc.pm25Min)}–${fmt(sc.pm25Max)}) µg/m³ · ${sc.count} szenzor ${sc.radiusKm} km-en belül · ${ago(minutesAgo(sc.time))}${sc.humid ? ` · <span class="warn">párás (${fmt(sc.rh)}%): az olcsó szenzorok ilyenkor túlbecsülnek</span>` : ''}`
         : `<span class="mute">${D.sc ? 'nincs kültéri szenzor 5 km-en belül' : D.status.find(s => s.id === 'sc')?.pending ? 'betöltés…' : 'nem elérhető most'}</span>`}</div>
-      <div><span class="tag">Modell</span> ${pm
+      <div><span class="tag">Modell (becslés)</span> ${pm
         ? `PM2,5 most <b>${fmt(pm.now)}</b>${corr ? ` <span class="mute">(állomáshoz igazítva ${fmt(pm.now * corr.f)})</span>` : ''} · elmúlt 24 ó átlag ${fmt(pm.avg24)} · köv. 24 ó ${fmt(pm.min24)}–${fmt(pm.max24)} µg/m³`
         : '<span class="mute">nem elérhető</span>'}</div>
     </div>`;
@@ -198,21 +218,25 @@ export function viewNow(place, D, R, prof, A) {
       </div>`;
     }).join('');
     const river = g === 'water' ? riverLine(D.flood) : '';
-    if (river) return `<details class="card grp"><summary><h2>${title}</h2></summary>${tiles ? `<div class="tiles">${tiles}</div>` : ''}${river}</details>`;
+    const head = `<summary><h2>${title}</h2>${GROUP_INFO[g] ? infoBtn(GROUP_INFO[g]) : ''}</summary>`;
+    const note = GROUP_NOTE[g] ? `<p class="mute">${GROUP_NOTE[g]}</p>` : '';
+    if (river) return `<details class="card grp">${head}${tiles ? `<div class="tiles">${tiles}</div>` : ''}${river}${note}</details>`;
     if (!tiles) {
       const hasAny = CATALOG.some(ind => ind.group === g && valid(series(D, ind) || []).length);
       if (hasAny && g === 'pollen') return `<div class="card mute">Pollen: a modell szerint most és a következő 24 órában nincs a levegőben.</div>`;
       return '';
     }
-    return `<details class="card grp" ${g === 'pollutants' ? 'open' : ''}><summary><h2>${title}</h2></summary><div class="tiles">${tiles}</div></details>`;
+    return `<details class="card grp" ${g === 'pollutants' ? 'open' : ''}>${head}<div class="tiles">${tiles}</div>${note}</details>`;
   }).join('');
 
-  const sensorsBlock = sc ? `<details class="card grp"><summary><h2>Mérések a közelben</h2></summary>
+  const sensorsBlock = sc ? `<details class="card grp"><summary><h2>Közeli szenzorok és állomás</h2>${infoBtn('sensors')}</summary>
+    <button type="button" id="nearMapBtn">🗺️ Megmutatom térképen</button>
+    <div id="nearMap" class="map" hidden></div>
     <table class="tbl"><thead><tr><th>Szenzor</th><th>Táv.</th><th>PM2,5</th><th>PM10</th><th>Mikor</th></tr></thead><tbody>
     ${D.sc.sensors.slice(0, 12).map(s => `<tr><td>#${s.id} <small class="mute">${esc(s.type || '')}</small></td><td>${fmt(s.dist, 1)} km</td><td>${fmt(s.pm25)}</td><td>${fmt(s.pm10)}</td><td>${ago(minutesAgo(s.time.replace(' ', 'T') + 'Z'))}</td></tr>`).join('')}
     </tbody></table><p class="mute">Sensor.Community (ODbL). Olcsó optikai szenzorok: a trendet jól mutatják, az abszolút értéket párás időben túlbecsülik.</p></details>` : '';
 
-  const srcBlock = `<details class="card grp"><summary><h2>Források és frissesség</h2></summary>
+  const srcBlock = `<details class="card grp"><summary><h2>Adatforrások</h2>${infoBtn('sources')}</summary>
     <ul class="src">${D.status.map(s => s.pending ? `<li><span class="mute">◌</span> ${esc(s.name)} <small class="mute">betöltés…</small></li>`
       : `<li><span class="${s.ok ? 'ok' : 'bad'}">${s.ok ? '●' : '○'}</span> ${esc(s.name)} ${s.ok ? `<small class="mute">${s.ms != null ? `${s.ms} ms` : 'itt nincs adat (nem érintett)'}</small>` : `<small class="bad">${esc(s.error || 'hiba')}</small>`}</li>`).join('')}</ul>
     <p class="mute">${air ? `Modellrács: ${fmt(air.gridLat, 2)}, ${fmt(air.gridLon, 2)} · ${esc(model)} · időzóna ${esc(air.tz)}` : ''}${D.wx ? ` · tengerszint feletti magasság ${fmt(D.wx.elevation)} m` : ''}</p>

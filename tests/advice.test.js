@@ -59,7 +59,7 @@ test('szmog (Budapest, fűtés + inverzió), Óvatos: 3 legfontosabb tanács és
   eq(r.verdict.text, 'nagyon rossz');
   eq(ids(r.actions), ['airing', 'indoors', 'ffp2']);
   yes(ids(r.more).includes('exercise') && ids(r.more).includes('roads'), 'more: exercise+roads');
-  yes(r.why.startsWith('Fűtési füst') && r.why.includes('inverzió'), r.why);
+  yes(r.why.includes('fűtés füstje') && r.why.includes('inverzió'), r.why);
   const f = ids(r.flags);
   yes(f.includes('smog') && f.includes('euInfo') && f.includes('inversion'), f.join());
   yes(r.flags.find(x => x.id === 'smog').text.includes('riasztási'), 'smog alert level');
@@ -239,9 +239,15 @@ test('HungaroMet szín → EEA-sáv; Hivatalos: az index dönt, Óvatos: emelhet
   eq(advise(s, A, R, HIV).verdict.text, 'rossz'); eq(advise(s, A, R, HIV).verdict.id, 'index');
   eq(advise(s, A, R, OV).verdict.text, 'rossz', 'raises the clean model');
   yes(advise(s, A, R, OV).why.includes('hivatalos'), 'why mentions the station');
+  // the model says "very bad", the station's index says better: the measurement wins, the model is only noted
   const smog = base({ v: { pm2_5: 99 }, official: officialSnap({ ...hm, color: '#50ccaa' }, R, NOW) });
-  const c = advise(smog, A, R, OV).conf;
-  eq(c.dots, 2, 'model far worse than the station'); yes(c.label.includes('elfogadható'), c.label);
+  const r = advise(smog, A, R, OV);
+  eq(r.verdict.id, 'index', 'station index wins over the model'); eq(r.conf.dots, 3);
+  yes(r.modelGap && r.modelGap.worse, 'model gap noted'); yes(!ids(r.actions).includes('ffp2'), 'no mask on the model estimate');
+  // measured sensors that read worse than the index raise it in Óvatos, not in Hivatalos
+  const sens = base({ v: { pm2_5: 5 }, sensors: { pm25: 80, count: 5, humid: false }, official: officialSnap({ ...hm, color: '#50ccaa' }, R, NOW) });
+  eq(advise(sens, A, R, OV).pm.from, 'szenzorok'); yes(advise(sens, A, R, OV).verdict.i >= 3, 'raised by sensors');
+  eq(advise(sens, A, R, HIV).verdict.id, 'index');
 });
 test('modell az állomáshoz igazítva: most teljes, 24 óra alatt elhalványul, korlátos', () => {
   eq(corrFactor(78, 38).toFixed(3), '0.487'); eq(corrFactor(10, 100), 4, 'capped'); eq(corrFactor(0.5, 10), null, 'model ~0');

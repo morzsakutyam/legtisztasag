@@ -19,19 +19,28 @@ const getJson = (u, signal, ms) => fetch(u, { signal: within(signal, ms) }).then
 const OM_MS = 8000, PH_MS = 4000;
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-async function openMeteo(q, signal) {
-  const all = await Promise.allSettled(LANGS.map(lang =>
-    getJson(`https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=${lang}&name=${encodeURIComponent(q)}`, signal, OM_MS).then(r => (r.results || []).map(g => ({ g, lang })))));
-  return all.flatMap(x => x.status === 'fulfilled' ? x.value : []).map(({ g, lang }) => {
+// country names always in Hungarian ("Ungheria", "Hungary" → "Magyarország")
+let HU_REGION = null;
+try { HU_REGION = new Intl.DisplayNames(['hu'], { type: 'region' }); } catch { /* old browser: keep the provider's name */ }
+const countryHu = (cc, fallback) => { try { return (cc && HU_REGION?.of(cc)) || fallback; } catch { return fallback; } };
+
+// each language's answer is passed on as soon as it arrives (onPart), so a slow one never holds the list
+async function openMeteo(q, signal, onPart) {
+  const item = (g, lang) => {
     const cc = (g.country_code || '').toUpperCase();
     return {
       name: g.name,
-      label: [g.admin2, g.admin1, g.country].filter((v, i, a) => v && a.indexOf(v) === i && v !== g.name).join(', '),
+      label: [g.admin2, g.admin1, countryHu(cc, g.country)].filter((v, i, a) => v && a.indexOf(v) === i && v !== g.name).join(', '),
       lat: g.latitude, lon: g.longitude, cc, tz: g.timezone, src: 'Open-Meteo',
       score: Math.log10((g.population || 0) + 10) + (PREFERRED.includes(cc) ? 1.5 : 0)
-        + (norm(g.name) === norm(q) ? 1 : 0) + (lang === 'hu' ? 0.2 : 0)
+        + (norm(g.name) === norm(q) ? 1 : 0) + (lang === 'hu' ? 0.5 : lang === 'en' ? 0.1 : 0)
     };
-  });
+  };
+  const all = await Promise.allSettled(LANGS.map(lang =>
+    getJson(`https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=${lang}&name=${encodeURIComponent(q)}`, signal, OM_MS)
+      .then(r => { const list = (r.results || []).map(g => item(g, lang)); onPart?.(list); return list; })));
+  if (all.every(x => x.status === 'rejected')) throw new Error('offline');
+  return all.flatMap(x => x.status === 'fulfilled' ? x.value : []);
 }
 
 const PHOTON_TYPE = { city: 6, town: 4.5, village: 3, suburb: 3, hamlet: 1.5, locality: 1.5 };
@@ -40,7 +49,7 @@ function photonItem(f) {
   const p = f.properties, [lon, lat] = f.geometry.coordinates;
   const street = [p.street, p.housenumber].filter(Boolean).join(' ');
   const name = p.name || street || p.city || p.county || '?';
-  const label = [street !== name ? street : '', p.postcode, p.city !== name ? p.city : '', p.county, p.country]
+  const label = [street !== name ? street : '', p.postcode, p.city !== name ? p.city : '', p.county, countryHu((p.countrycode || '').toUpperCase(), p.country)]
     .filter(Boolean).join(', ');
   return { name, label, lat, lon, cc: (p.countrycode || '').toUpperCase(), tz: null, src: 'OSM/Photon' };
 }
@@ -84,11 +93,19 @@ async function townIn(q, signal) {
 }
 
 const SEARCH_MS = 12000;   // the whole search, whatever the providers do
-export async function search(q, signal) {
+function merge(list) {
+  const out = [];
+  for (const c of [...list].sort((a, b) => b.score - a.score)) if (!out.some(o => km(o, c) < 1.5)) out.push(c);
+  return out.slice(0, 12);
+}
+// onPartial(list): called with the results so far whenever a provider answers; the promise gives the final list
+export async function search(q, signal, onPartial) {
   const sig = within(signal, SEARCH_MS);
   const addr = ADDRESS_HINT.test(q) && q.trim().includes(' ');
+  const sofar = [];
+  const part = list => { if (!list.length || !onPartial || sig?.aborted) return; sofar.push(...list); onPartial(merge(sofar)); };
   // the plain searches start at once; the town lookup for addresses runs beside them
-  const omP = openMeteo(q, sig), phP = photon(q, sig, null), nearP = addr ? townIn(q, sig) : Promise.resolve(null);
+  const omP = openMeteo(q, sig, part), phP = photon(q, sig, null).then(l => { part(l); return l; }), nearP = addr ? townIn(q, sig) : Promise.resolve(null);
   const [om, ph0, nearR] = await Promise.allSettled([omP, phP, nearP]);
   const near = nearR.status === 'fulfilled' ? nearR.value : null;
   const ph = { status: ph0.status, value: ph0.status === 'fulfilled' ? ph0.value : [] };
@@ -102,10 +119,7 @@ export async function search(q, signal) {
     for (const x of extra) if (x.status === 'fulfilled') { ph.value.push(...x.value); ph.status = 'fulfilled'; }
   }
   if (om.status === 'rejected' && ph.status === 'rejected') throw signal?.aborted ? new DOMException('aborted', 'AbortError') : new Error('offline');
-  const all = [...(om.value || []), ...ph.value].sort((a, b) => b.score - a.score);
-  const out = [];
-  for (const c of all) if (!out.some(o => km(o, c) < 1.5)) out.push(c);
-  return out.slice(0, 12);
+  return merge([...(om.value || []), ...ph.value]);
 }
 export async function reverse(lat, lon) {
   try {

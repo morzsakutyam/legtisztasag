@@ -1,7 +1,7 @@
 // App-shell cache only. Map tiles and API data are never pre-cached (OSM tile policy).
-const PREFIX = 'lt-shell-', SHELL = PREFIX + 'v12';
+const PREFIX = 'lt-shell-', SHELL = PREFIX + 'v13';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/store.js', 'js/geo.js', 'js/texts.hu.js',
-  'js/data.js', 'js/indicators.js', 'js/now.js', 'js/compare.js', 'js/snapshot.js', 'js/advice.js', 'js/strip.js', 'js/proxy.js', 'js/config.js',
+  'js/data.js', 'js/indicators.js', 'js/now.js', 'js/compare.js', 'js/snapshot.js', 'js/advice.js', 'js/strip.js', 'js/proxy.js', 'js/config.js', 'js/help.js',
   'js/sources/openmeteo.js', 'js/sources/sensorcommunity.js', 'js/sources/official.js', 'js/sources/extra.js',
   'rules/thresholds.json', 'rules/advice.json', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

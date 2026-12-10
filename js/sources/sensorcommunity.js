@@ -19,7 +19,7 @@ export async function fetchSensors(p, signal, radiusKm = 5) {
     if (row.location?.indoor) continue;
     const loc = { lat: +row.location.latitude, lon: +row.location.longitude };
     const v = Object.fromEntries(row.sensordatavalues.map(x => [x.value_type, parseFloat(x.value)]));
-    const base = { id: row.sensor.id, type: row.sensor.sensor_type?.name, dist: km(p, loc), time: row.timestamp };
+    const base = { id: row.sensor.id, type: row.sensor.sensor_type?.name, dist: km(p, loc), time: row.timestamp, lat: loc.lat, lon: loc.lon };
     if (Number.isFinite(v.P2) && v.P2 >= 0 && v.P2 < 1000) {
       const prev = pm.get(base.id);
       if (!prev || prev.time < base.time) pm.set(base.id, { ...base, pm25: v.P2, pm10: Number.isFinite(v.P1) ? v.P1 : null });

@@ -5,6 +5,7 @@ import { buildSnapshot, fadeSeries } from './snapshot.js';
 import { advise } from './advice.js';
 import { weekVsNormal } from './strip.js';
 import { inkOn } from './indicators.js';
+import { infoBtn } from './help.js';
 
 const ok = v => v != null && Number.isFinite(v);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,9 +51,9 @@ export function viewCompare(rows, by, loading) {
     </tr>`;
   }).join('');
   return `<div class="card">
-    <div class="row gap" style="justify-content:space-between;flex-wrap:wrap"><h2>Kedvenc helyek</h2><div class="seg" role="group" aria-label="Rendezés">${seg}</div></div>
-    <table class="tbl cmp"><thead><tr><th>Hely</th><th>Most<br><small>PM2,5</small></th><th>7 nap<br><small>átlag</small></th><th>4 nap<br><small>csúcs</small></th><th></th></tr></thead>
+    <div class="row gap" style="justify-content:space-between;flex-wrap:wrap"><h2>Kedvenc helyek ${infoBtn('compare')}</h2><div class="seg" role="group" aria-label="Rendezés">${seg}</div></div>
+    <table class="tbl cmp"><thead><tr><th>Hely</th><th>Most<br><small>PM2,5</small></th><th>Elmúlt 7 nap<br><small>átlag</small></th><th>Köv. 4 nap<br><small>legrosszabb</small></th><th><small>megb.</small></th></tr></thead>
     <tbody>${body}</tbody></table>
-    <p class="mute">PM2,5 µg/m³. „Most” ugyanaz, mint a hely Most nézetében (a beállított szinttel; <sup>h</sup> = hivatalos állomás, <sup>sz</sup> = közeli szenzorok). 7 nap: modell, ↗ rosszabb / ↘ jobb a szokásosnál. 4 nap csúcs: modell-előrejelzés. ★ = a legtisztább 2 óra 24 órán belül. Koppints egy sorra a részletekért.${loading ? ' Betöltés…' : ''}</p>
+    <p class="mute">Minden szám PM2,5, µg/m³-ben (finom por). Koppints egy sorra a hely részleteiért; az oszlopok magyarázata az (i) gombnál.${loading ? ' Betöltés…' : ''}</p>
   </div>`;
 }
