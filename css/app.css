@@ -137,3 +137,4 @@ details.adv input[type=url],details.adv input[type=text]{min-height:44px;padding
 .tour-nav .ghost{margin-right:auto;border:none;background:transparent;color:var(--mute)}
 @media (max-width:600px){.top .helpbtn{order:1}.top .favs{order:2;flex-basis:100%}}
 .install{border-left:6px solid var(--acc)}.install p{margin:0 0 8px}#infoText ol{padding-left:20px}#infoText li{margin:4px 0}#infoText details{margin-top:10px}#infoText summary{cursor:pointer;color:var(--acc)}
+#infoText img.shot{display:block;width:100%;max-width:340px;margin:8px 0 12px;border-radius:12px;border:1px solid var(--line)}

@@ -50,11 +50,17 @@ export function platform(ua = navigator.userAgent) {
   if (/Android/.test(ua)) return 'android';
   return 'desktop';
 }
+// menu names: Hungarian first, the English iPhone wording in brackets (phones set to English show that)
+const shot = (f, alt) => `<img class="shot" src="help/${f}" alt="${alt}" loading="lazy">`;
 export const INSTALL = {
   ios: ['iPhone / iPad – Safari',
-    '<ol><li>Lent középen koppints a <b>Megosztás</b> gombra (négyzet felfelé mutató nyíllal).</li><li>Görgess lejjebb, és válaszd: <b>Főképernyőhöz adás</b>.</li><li>Jobb felül: <b>Hozzáadás</b>.</li></ol>Ezután a kezdőképernyőn ott lesz a Légtisztaság ikon; onnan úgy nyílik, mint egy app.'],
+    '<ol><li>Koppints a <b>Megosztás</b> (Share) gombra: négyzet felfelé mutató nyíllal – lent középen, vagy a <b>…</b> menüben.</li><li>Görgess lejjebb, és válaszd: <b>Főképernyőhöz adás</b> (Add to Home Screen).</li><li>Legyen bekapcsolva: <b>Megnyitás webappként</b> (Open as Web App), ha látod.</li><li>Jobb felül: <b>Hozzáadás</b> (Add).</li></ol>Ezután a kezdőképernyőn ott lesz a Légtisztaság ikon; onnan úgy nyílik, mint egy app.'],
   'ios-other': ['iPhone / iPad – Chrome',
-    '<ol><li>A címsor jobb végén koppints a <b>Megosztás</b> gombra (négyzet felfelé mutató nyíllal).</li><li>Válaszd: <b>Főképernyőhöz adás</b> (ha nem látod, görgess lejjebb, vagy koppints a „Továbbiak” lehetőségre).</li><li>Jobb felül: <b>Hozzáadás</b>.</li></ol>Ha ez a lehetőség hiányzik, nyisd meg ugyanezt a linket <b>Safariban</b>, és ott add hozzá.'],
+    `<ol><li>A címsor jobb végén koppints a <b>Megosztás</b> ikonra (négyzet felfelé mutató nyíllal).${shot('ios-chrome-1.jpg', 'A megosztás ikon a címsor jobb végén')}</li>
+    <li>Jobbra lent koppints: <b>Továbbiak</b> (View More).${shot('ios-chrome-2.jpg', 'A Továbbiak gomb a megosztás ablak alján')}</li>
+    <li>Válaszd: <b>Főképernyőhöz adás</b> (Add to Home Screen).${shot('ios-chrome-3.jpg', 'A Főképernyőhöz adás menüpont')}</li>
+    <li>Hagyd bekapcsolva: <b>Megnyitás webappként</b> (Open as Web App), majd jobb felül: <b>Hozzáadás</b> (Add).${shot('ios-chrome-4.jpg', 'A webapp-kapcsoló és a Hozzáadás gomb')}</li></ol>
+    Kész: a kezdőképernyőn ott a Légtisztaság ikon.`],
   android: ['Android – Chrome',
     '<ol><li>Jobb felül koppints a <b>⋮</b> (három pont) menüre.</li><li>Válaszd: <b>Hozzáadás a kezdőképernyőhöz</b> vagy <b>Alkalmazás telepítése</b>.</li><li>Erősítsd meg: <b>Telepítés</b> / <b>Hozzáadás</b>.</li></ol>'],
   desktop: ['Számítógép – Chrome vagy Edge',
