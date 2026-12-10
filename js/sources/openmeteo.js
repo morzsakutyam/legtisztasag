@@ -67,7 +67,7 @@ export async function fetchBaseline(p, signal, years = 5) {
   const key = `lt_base_${p.lat.toFixed(2)}_${p.lon.toFixed(2)}`;
   try {
     const c = JSON.parse(localStorage.getItem(key) || 'null');
-    if (c && Date.now() - c.at < BASE_TTL) return { ...c, cached: true };
+    if (c && Date.now() < (c.exp || c.at + BASE_TTL)) return { ...c, cached: true };
   } catch { /* ignore */ }
   const t0 = performance.now(), now = new Date(), y0 = now.getUTCFullYear();
   const day = (y, off) => {
@@ -75,9 +75,17 @@ export async function fetchBaseline(p, signal, years = 5) {
     return d.toISOString().slice(0, 10);
   };
   const yrs = Array.from({ length: years }, (_, k) => y0 - 1 - k);
-  const res = await Promise.allSettled(yrs.map(y => getJson(
-    `https://air-quality-api.open-meteo.com/v1/air-quality?${ll(p)}&hourly=pm2_5,pm10` +
-    `&start_date=${day(y, -15)}&end_date=${day(y, 15)}&timezone=auto`, signal)));
+  // One year after the other, not all at once: archive calls weigh more against Open-Meteo's
+  // free per-minute limit, and a burst of five can be refused (429).
+  const res = [];
+  for (const y of yrs) {
+    if (signal?.aborted) break;
+    try {
+      res.push({ status: 'fulfilled', value: await getJson(
+        `https://air-quality-api.open-meteo.com/v1/air-quality?${ll(p)}&hourly=pm2_5,pm10` +
+        `&start_date=${day(y, -15)}&end_date=${day(y, 15)}&timezone=auto`, signal) });
+    } catch (e) { res.push({ status: 'rejected', reason: e }); }
+  }
   const mean = a => { const b = (a || []).filter(v => v != null); return b.length > 24 * 10 ? b.reduce((x, y) => x + y, 0) / b.length : null; };
   const perYear = res.map((r, k) => r.status === 'fulfilled'
     ? { year: yrs[k], pm2_5: mean(r.value.j.hourly.pm2_5), pm10: mean(r.value.j.hourly.pm10) } : null)
@@ -85,7 +93,8 @@ export async function fetchBaseline(p, signal, years = 5) {
   if (!perYear.length) throw new Error('nincs archív adat');
   const avg = id => perYear.reduce((s, x) => s + x[id], 0) / perYear.length;
   const out = { kind: 'model', source: 'CAMS archívum (Open-Meteo)', ms: Math.round(performance.now() - t0), at: Date.now(),
-    years: perYear.map(x => x.year).sort(), perYear, pm2_5: avg('pm2_5'), pm10: avg('pm10') };
+    years: perYear.map(x => x.year).sort(), perYear, pm2_5: avg('pm2_5'), pm10: avg('pm10'),
+    exp: Date.now() + (perYear.length === years ? BASE_TTL : 864e5) };   // incomplete: try again tomorrow
   try { localStorage.setItem(key, JSON.stringify(out)); } catch { /* quota */ }
   return out;
 }
