@@ -19,7 +19,12 @@ const GROUP_NOTE = {
 const GROUP_INFO = { pollutants: 'pollutants', causes: 'cause', weather: 'inversion' };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const fmt = (v, dec = 0) => {
+// what a HungaroMet station measures (from its map entry); null when unknown
+const EL = { pm2_5: 'PM2,5', pm10: 'PM10', no2: 'NO₂', o3: 'O₃', so2: 'SO₂', co: 'CO', benzol: 'benzol' };
+const measured = o => o?.elements?.length ? o.elements.map(e => EL[e] || e).join(', ') : null;
+const noPm25 = o => !!o?.elements?.length && !o.elements.includes('pm2_5');
+
+export const fmt =(v, dec = 0) => {
   if (v == null || !Number.isFinite(v)) return '–';
   const r = Math.round(v * 10 ** dec) / 10 ** dec;
   return (r === 0 ? 0 : r).toLocaleString('hu-HU', { maximumFractionDigits: dec, minimumFractionDigits: 0 });
@@ -84,6 +89,7 @@ function officialLine(D, R) {
     : D.status.some(s => s.id === 'proxy') ? `ezen a helyen még nincs bekötött hálózat (eddig: ${COVERED})`
     : `nincs közeli állomás ebben a változatban. A magyar és német állomásokhoz és a Meteoalarm-figyelmeztetésekhez saját proxy kell (Beállítások → Proxy, leírás: worker/SETUP.md); a szlovén és olasz állomások így is működnek`}</span>${warnTxt}`;
   const parts = [];
+  const meas = measured(o);
   if (o.color) {
     const i = bandFromColor(o.color, R?.families?.eaqi?.colors);
     parts.push(`index ${chip(i != null ? { color: o.color, text: R.families.eaqi.categories[i] } : { color: o.color, text: '?' })}`);
@@ -97,6 +103,7 @@ function officialLine(D, R) {
     }).join(' · ') + ' µg/m³');
     parts.push(ago(age(newest)));
   } else if (o.color) parts.push('<span class="mute">óránkénti térkép</span>');
+  if (meas) parts.push(`<span class="mute">mér: ${meas}</span>`);
   const far = o.dist > CLOSE_KM ? ` · <span class="mute">${CLOSE_KM} km-nél messzebb: tájékoztató, a tanács nem erre épül</span>` : '';
   return `<b>${esc(o.name)}</b> <span class="mute">${fmt(o.dist, 1)} km · ${esc(o.source)}</span> · ${parts.join(' · ')}${far}${warnTxt}`;
 }
@@ -149,7 +156,7 @@ export function viewNow(place, D, R, prof, A) {
         : corr ? `modell, a közeli állomás méréséhez igazítva (${model})`
         : `modellbecslés (${model})`;
       const gap = adv.modelGap && estimate
-        ? `<p class="note">A modell most ${fmt(adv.modelGap.v)} µg/m³-t becsül („${esc(adv.modelGap.text)}”), a ${esc(o.name)} mérőállomás szerint viszont <b>${esc(v.text)}</b> a levegő. A mérés az irányadó; a lenti grafikon a modell előrejelzése, ezért ott ${adv.modelGap.worse ? 'magasabb' : 'alacsonyabb'} értékek látszhatnak.</p>` : '';
+        ? `<p class="note">A modell most ${fmt(adv.modelGap.v)} µg/m³-t becsül („${esc(adv.modelGap.text)}”), a ${esc(o.name)} mérőállomás szerint viszont <b>${esc(v.text)}</b> a levegő. A mérés az irányadó; a lenti grafikon a modell előrejelzése, ezért ott ${adv.modelGap.worse ? 'magasabb' : 'alacsonyabb'} értékek látszhatnak.${noPm25(o) ? ` Ez az állomás PM2,5-öt nem mér (csak ${esc(measured(o))}): a címkét a legrosszabb mért anyag adja, itt valószínűleg a durvább por (PM10: fűtés, útpor) vagy a kén-dioxid (szén- és fatüzelés). Ezeket a fenti PM2,5-szám nem mutatja.` : ''}</p>` : '';
       const whyInfo = /inverzió/.test(adv.why) ? infoBtn('inversion') : /forrás/.test(adv.why) ? infoBtn('cause') : '';
       hero = `
       <div class="card hero" style="--c:${v.color};--ink:${inkOn(v.color)}">

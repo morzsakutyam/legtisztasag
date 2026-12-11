@@ -4,7 +4,7 @@ import { T, POLLEN } from './texts.hu.js';
 import { loadPlace, offlineCopy } from './data.js';
 import { viewNow } from './now.js';
 import { compareRow, viewCompare } from './compare.js';
-import { DEFAULT_PROXY } from './proxy.js';
+import { DEFAULT_PROXY, proxyBase, fetchProxyHealth } from './proxy.js';
 import { INFO, INSTALL, infoBtn, startTour, platform, isInstalled } from './help.js';
 import { classify } from './indicators.js';
 
@@ -110,17 +110,36 @@ function showInstallHelp() {
   const [t, x] = INSTALL[pf];
   showInfo([`Kitétel a kezdőképernyőre`, `<p><b>${t}</b></p>${x}<details><summary>Másik eszközön</summary>${others.map(k => `<p><b>${INSTALL[k][0]}</b></p>${INSTALL[k][1]}`).join('')}</details>`]);
 }
+// Links opened inside Messenger, Facebook, Instagram, Viber… run in that app's own small browser, which
+// often forgets everything once closed. Settings live only in the browser, so say so and point to the real one.
+const IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|Viber|GSA\/|Snapchat|TikTok|musical_ly|LinkedInApp|Twitter/i.test(navigator.userAgent);
+const STORAGE_OK = (() => { try { localStorage.setItem('lt_probe', '1'); localStorage.removeItem('lt_probe'); return true; } catch { return false; } })();
+// ask the browser not to clear our storage on its own (Chrome/Android honour it; harmless elsewhere)
+navigator.storage?.persist?.().catch(() => {});
 function renderInstall() {
   const c = $('installCard');
+  if (!isInstalled() && (IN_APP || !STORAGE_OK)) {
+    const ios = platform().startsWith('ios');
+    c.hidden = false;
+    c.innerHTML = `<p><b>⚠️ Itt a beállításaid és kedvenceid nem maradnak meg.</b> ${IN_APP
+      ? `Ezt a linket egy alkalmazás (pl. Messenger) beépített böngészőjében nyitottad meg, ami bezáráskor mindent elfelejt. Nyisd meg a ${ios ? 'Safariban' : 'Chrome-ban'}: a jobb felső <b>⋯</b> (vagy Megosztás) menüben <b>„Megnyitás ${ios ? 'Safariban' : 'böngészőben'}”</b> (Open in ${ios ? 'Safari' : 'browser'}), és onnan tedd ki a kezdőképernyőre.`
+      : 'A böngésző nem engedi az adatok mentését (pl. privát lap). Nyisd meg egy normál lapon, és tedd ki a kezdőképernyőre.'}</p>
+      <div class="row gap"><button type="button" class="pri" id="copyLink">Link másolása</button></div>`;
+    return;
+  }
   if (isInstalled() || localStorage.getItem(INSTALL_HIDE)) { c.hidden = true; return; }
   c.hidden = false;
-  c.innerHTML = `<p><b>📲 Tedd ki a kezdőképernyőre</b> – egy koppintással nyílik, mint egy app, és net nélkül is mutatja az utoljára betöltött adatokat.</p>
+  c.innerHTML = `<p><b>📲 Tedd ki a kezdőképernyőre</b> – egy koppintással nyílik, mint egy app, a beállításaid és kedvenceid biztosan megmaradnak, és net nélkül is mutatja az utoljára betöltött adatokat.</p>
     <div class="row gap">${installEvt ? '<button type="button" class="pri" id="installNow">Telepítés</button>' : ''}
     <button type="button" ${installEvt ? '' : 'class="pri"'} id="installHow">Megmutatom, hogyan</button>
     <button type="button" class="ghost" id="installLater">Most nem</button></div>`;
 }
 $('installCard').addEventListener('click', async e => {
   if (e.target.id === 'installHow') showInstallHelp();
+  if (e.target.id === 'copyLink') {
+    const ok = await navigator.clipboard?.writeText(location.origin + location.pathname).then(() => true, () => false);
+    e.target.textContent = ok ? 'Kimásolva ✓ – illeszd be a böngészőbe' : location.origin + location.pathname;
+  }
   if (e.target.id === 'installLater') { localStorage.setItem(INSTALL_HIDE, '1'); renderInstall(); }
   if (e.target.id === 'installNow' && installEvt) {
     installEvt.prompt();
@@ -242,9 +261,29 @@ function renderSettings() {
       <p class="mute">Üresen hagyva az alapértelmezett érvényes${DEFAULT_PROXY ? ' – ez a változat már be van állítva' : ''}.</p>
       <label for="waqiTok">WAQI-kulcs (nem kötelező) ${infoBtn('waqi')}</label>
       <input id="waqiTok" type="text" autocomplete="off" spellcheck="false" value="${esc(P.waqi || '')}">
-      <p class="mute">Ingyenes kulcs: aqicn.org/data-platform/token. Csak ezen az eszközön marad.</p>
+      <p id="waqiState" class="mute">Ingyenes kulcs: aqicn.org/data-platform/token. Csak ezen az eszközön marad.</p>
     </details>
     <p class="mute">${RULES ? T.rules(RULES) : ''}<br>${T.disclaimer}</p>`;
+  showProxyState();
+}
+// Which proxy sources are set up, from the proxy's own /health: so nobody wonders whether a key is missing.
+async function showProxyState() {
+  const el = $('waqiState');
+  if (!el || !proxyBase(P)) return;
+  try {
+    const h = await fetchProxyHealth(P);
+    const on = re => h.routes?.some(r => re.test(r.path) && r.enabled);
+    const box = $('waqiState'); if (!box) return;
+    box.innerHTML = P.waqi
+      ? 'A saját kulcsodat használja (ezen az eszközön).'
+      : on(/waqi/)
+        ? '<b>✓ Be van állítva a proxyn</b>, nem kell ide beírni semmit. Külföldön a legközelebbi WAQI-állomást mutatja.'
+        : 'A proxyn nincs WAQI-kulcs. Ha szeretnél, ide beírhatod a sajátodat (ingyenes: aqicn.org/data-platform/token).';
+    const sum = [['HungaroMet-állomások', /hungaromet/], ['Meteoalarm', /meteoalarm/], ['német állomások', /uba/], ['WAQI', /waqi/]]
+      .map(([n, re]) => `${n} ${on(re) ? '✓' : '–'}`).join(' · ');
+    $('proxySum')?.remove();
+    box.insertAdjacentHTML('afterend', `<p id="proxySum" class="mute">Ezen a változaton elérhető: ${sum}</p>`);
+  } catch { /* offline: keep the static text */ }
 }
 $('settingsBody').addEventListener('click', async e => {
   const s = e.target.closest('[data-set]');

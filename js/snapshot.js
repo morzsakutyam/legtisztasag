@@ -133,5 +133,6 @@ export function officialSnap(o, R, now = Date.now()) {
   const band = o.color && now - (o.colorTime ?? 0) <= FRESH_MIN * 60000 ? bandFromColor(o.color, R?.families?.eaqi?.colors) : null;
   return { source: o.source, name: o.name, dist: o.dist, close: o.dist <= CLOSE_KM, v: vals, age, band,
     estimate: o.source === 'WAQI',   // AQI converted back to µg/m³: shown and used, but not as a precise measurement
+    elements: o.elements || [],      // what the station measures (HungaroMet map), for explaining its label
     usable: Object.keys(vals).length > 0 || band != null };
 }
